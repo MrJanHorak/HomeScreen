@@ -56,6 +56,9 @@ try {
     } finally {
         Pop-Location
     }
+    # Libraries can add permissions of their own. Stop before an unexpected one reaches the store.
+    & node (Join-Path $appRoot 'scripts\check-android-permissions.cjs')
+    if ($LASTEXITCODE -ne 0) { throw 'The release asks for an unexpected Android permission; see the message above.' }
     $outputRelative = if ($Artifact -eq 'aab') { 'bundle\release\app-release.aab' } else { 'apk\release\app-release.apk' }
     $outputFile = Join-Path $appRoot "android\app\build\outputs\$outputRelative"
     if (-not (Test-Path -LiteralPath $outputFile)) { throw "Build finished without the expected artifact: $outputFile" }
