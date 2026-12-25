@@ -1,6 +1,7 @@
 import {onRequest, Request} from "firebase-functions/v2/https";
 import type {Response} from "express";
 import {authenticatedIdentity} from "./utils/requestAuth";
+import {healthTestEnabled} from "./utils/features";
 import {assertAuthorizationVersion, db, getAuthorizationVersion, recordUserQuota} from "./utils/db";
 import {decryptToken} from "./utils/crypto";
 import {validTimeZone, zonedDateKey, zonedMidnight} from "./utils/zonedTime";
@@ -17,7 +18,7 @@ export async function handleGoogleHealthCalorieWindows(req: Request, res: Respon
   if (req.method !== "POST") {
     res.status(405).json({error: "Method not allowed"}); return;
   }
-  if (process.env.GOOGLE_HEALTH_OAUTH_ENABLED !== "true") {
+  if (!healthTestEnabled()) {
     res.status(404).json({error: "Google Health test is unavailable."}); return;
   }
   const identity = await authenticatedIdentity(req);

@@ -17,18 +17,18 @@ import {
 } from "./utils/db";
 import {authenticatedIdentity} from "./utils/requestAuth";
 import {logSafeError} from "./utils/safeLog";
+import {activityEnabled} from "./utils/features";
 import {ACTIVITY_SCOPES, activityProfile, invitationHash, validInvitation} from "./utils/people";
 import {readActivityInvitation, saveActivityConsent} from "./services/activitySharing";
 
 const STATE_LIFETIME_MS = 10 * 60 * 1000;
-const GOOGLE_SCOPES = [
-  "openid",
-  "email",
-  "https://www.googleapis.com/auth/calendar.readonly",
-  "https://www.googleapis.com/auth/tasks",
-  "https://www.googleapis.com/auth/fitness.activity.read",
-  "https://www.googleapis.com/auth/fitness.location.read",
-];
+/** Google's restricted activity permissions are requested only while Activity is switched on. */
+export function pairingScopes(): string[] {
+  return ["openid", "email",
+    "https://www.googleapis.com/auth/calendar.readonly",
+    "https://www.googleapis.com/auth/tasks",
+    ...(activityEnabled() ? ACTIVITY_SCOPES : [])];
+}
 const PHOTOS_SCOPE = "https://www.googleapis.com/auth/photospicker.mediaitems.readonly";
 const MEALS_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly";
 
@@ -90,6 +90,9 @@ export async function handleBeginGoogleActivity(req: Request, res: Response): Pr
   }
   if (req.method !== "POST") {
     res.status(405).json({error: "Method not allowed"}); return;
+  }
+  if (!activityEnabled()) {
+    res.status(404).json({error: "Activity is not available."}); return;
   }
   const identity = await authenticatedIdentity(req);
   if (!identity) {
@@ -193,7 +196,7 @@ export async function handleBeginGoogleLink(req: Request, res: Response): Promis
     const authorizationUrl = oauthClient.generateAuthUrl({
       access_type: "offline",
       prompt: "consent",
-      scope: GOOGLE_SCOPES,
+      scope: pairingScopes(),
       state,
       code_challenge_method: CodeChallengeMethod.S256,
       code_challenge: codeChallenge,
@@ -406,6 +409,7 @@ export const googleOAuthCallbackHandler = onRequest(
       }
 
       if (record.kind === "activity") {
+        if (!activityEnabled()) throw new Error("Activity is not available.");
         if (!record.activityProfile) throw new Error("Activity profile is missing.");
         await saveActivityConsent(record.userId, {accessToken: tokens.access_token,
           refreshToken: tokens.refresh_token, expiryDate: tokens.expiry_date ?? undefined, scope: tokens.scope},

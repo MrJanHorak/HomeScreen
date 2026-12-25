@@ -10,6 +10,7 @@ import {fetchHealthData} from "./services/googleFit";
 import {validTimeZone, zonedDateKey} from "./utils/zonedTime";
 import type {HealthSummary} from "./types";
 import {logSafeError} from "./utils/safeLog";
+import {activityEnabled, healthTestEnabled} from "./utils/features";
 
 export const peopleHandler = onRequest({cors: true, maxInstances: 5}, handlePeople);
 export async function handlePeople(req: Request, res: Response): Promise<void> {
@@ -22,6 +23,10 @@ export async function handlePeople(req: Request, res: Response): Promise<void> {
     res.status(401).json({error: "Sign in to manage people."}); return;
   }
   const uid = identity.userId;
+  // Existing shares can still be listed and removed while Activity is off; no new ones can start.
+  if (!activityEnabled() && (req.query?.invite !== undefined || req.body?.action === "invite")) {
+    res.status(404).json({error: "Activity sharing is not available."}); return;
+  }
   try {
     if (req.method === "GET") {
       if (req.query.invite !== undefined) {
@@ -45,7 +50,7 @@ export async function handlePeople(req: Request, res: Response): Promise<void> {
         connection: identity.owner ? {connected: !!connection?.google?.refreshToken,
           name: connection?.name || "",
           stepGoal: connection?.stepGoal || 10000, distanceGoal: connection?.distanceGoal || 8} : null,
-        healthTest: identity.owner ? {available: process.env.GOOGLE_HEALTH_OAUTH_ENABLED === "true",
+        healthTest: identity.owner ? {available: healthTestEnabled(),
           connected: !!healthTest?.data()?.google?.refreshToken} : null}); return;
     }
     if (req.method !== "POST") {
@@ -143,6 +148,9 @@ export async function handlePeopleActivity(req: Request, res: Response): Promise
   const identity = await authenticatedIdentity(req);
   if (!identity) {
     res.status(401).json({error: "Valid Firebase ID token required"}); return;
+  }
+  if (!activityEnabled()) {
+    res.status(200).json({people: [], updatedAt: new Date().toISOString()}); return;
   }
   try {
     const uid = identity.userId;
