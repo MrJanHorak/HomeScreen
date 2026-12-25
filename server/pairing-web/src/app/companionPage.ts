@@ -1,5 +1,6 @@
 import {pairingTemplate} from '../features/pairing/pairingTemplate';
 import {mealTemplate} from '../features/meals/mealTemplate';
+import {ACTIVITY_ENABLED} from '../shared/features';
 import {accountTemplate} from '../features/account/accountTemplate';
 
 export type CompanionPage = 'pair' | 'dashboard' | 'settings' | 'meals' | 'account' | 'polls' | 'people';
@@ -24,7 +25,7 @@ const PAGE_COPY: Record<CompanionPage, PageCopy> = {
     eyebrow: 'TV SETUP',
     heading: 'Connect a TV',
     intro: 'Sign in on this device, then enter the code shown on your TV. Your Google password stays off the TV.',
-    privacy: 'Google will ask you to approve Calendar, Tasks, and activity access. You can revoke access in your Google account at any time.',
+    privacy: `Google will ask you to approve ${ACTIVITY_ENABLED ? 'Calendar, Tasks, and activity' : 'Calendar and Tasks'} access. You can revoke access in your Google account at any time.`,
   },
   dashboard: {
     title: 'Dashboard studio · HomeScreen',
@@ -36,8 +37,8 @@ const PAGE_COPY: Record<CompanionPage, PageCopy> = {
   settings: {
     title: 'TV settings · HomeScreen',
     eyebrow: 'TV SETTINGS',
-    heading: 'Weather & activity',
-    intro: 'Manage weather cities and activity goals with the Google account linked to your TVs.',
+    heading: ACTIVITY_ENABLED ? 'Weather & activity' : 'Weather',
+    intro: `Manage weather cities ${ACTIVITY_ENABLED ? 'and activity goals ' : ''}with the Google account linked to your TVs.`,
     privacy: 'Settings stay private to your linked Google account. Review or remove service connections in TVs & account.',
   },
   meals: {
@@ -60,7 +61,7 @@ export function companionPageForPath(path: string): CompanionPage {
   switch (path) {
     case '/': return 'dashboard';
     case '/polls': return 'polls';
-    case '/people': return 'people';
+    case '/people': return ACTIVITY_ENABLED ? 'people' : 'dashboard';
     case '/dashboard': return 'dashboard';
     case '/settings': return 'settings';
     case '/meals': return 'meals';
@@ -74,8 +75,8 @@ function siteNavigation(page: CompanionPage): string {
     `<a href="/${target}" ${page === target ? 'aria-current="page"' : ''}><span class="nav-symbol" aria-hidden="true">${symbol}</span>${label}</a>`;
   return `<nav class="site-nav" aria-label="Companion site">
     <div class="nav-group"><p class="nav-label">Your home screen</p>${link('dashboard', 'Dashboard', '▦')}${link('polls', 'Polls', '◷')}</div>
-    <div class="nav-group"><p class="nav-label">On your TV</p>${link('settings', 'Weather & goals', '☀')}${link('meals', 'Meals', '◉')}</div>
-    <div class="nav-group nav-manage"><p class="nav-label">Manage</p>${link('people', 'People', '♧')}${link('account', 'TVs & account', '▣')}${link('pair', 'Connect a TV', '+')}</div>
+    <div class="nav-group"><p class="nav-label">On your TV</p>${link('settings', ACTIVITY_ENABLED ? 'Weather & goals' : 'Weather', '☀')}${link('meals', 'Meals', '◉')}</div>
+    <div class="nav-group nav-manage"><p class="nav-label">Manage</p>${ACTIVITY_ENABLED ? link('people', 'People', '♧') : ''}${link('account', 'TVs & account', '▣')}${link('pair', 'Connect a TV', '+')}</div>
   </nav>`;
 }
 
@@ -83,7 +84,7 @@ function pageGuide(page: CompanionPage): string {
   switch (page) {
     case 'settings': return `<aside class="page-guide" aria-label="Help with TV settings">
       <p class="field-label">SETTINGS GUIDE</p><h2>One account, all your TVs.</h2>
-      <p class="meal-copy">Weather and goals save separately from your dashboard design. Keep the TV online to receive updates within about a minute.</p>
+      <p class="meal-copy">${ACTIVITY_ENABLED ? 'Weather and goals save' : 'Weather cities save'} separately from your dashboard design. Keep the TV online to receive updates within about a minute.</p>
       <a class="guide-link" href="/dashboard">Edit appearance, photos & ambient →</a>
       <a class="guide-link" href="/account">Manage TVs & favorite apps →</a></aside>`;
     case 'meals': return `<aside class="page-guide" aria-label="Help with meal setup">
@@ -114,7 +115,7 @@ function pageContent(page: CompanionPage): string {
     case 'meals': return mealTemplate();
     case 'account': return accountTemplate();
     case 'dashboard': return '<section id="appearance-editor" class="appearance-editor" aria-label="Dashboard appearance"></section>';
-    case 'settings': return '<section id="weather-editor" class="settings-panel" aria-label="Weather and activity settings"></section>';
+    case 'settings': return '<section id="weather-editor" class="settings-panel" aria-label="Weather settings"></section>';
   }
 }
 

@@ -220,6 +220,7 @@ function themeSetup({diskFails = false} = {}) {
     },
     'react-native': {Platform: {OS: 'android'}},
     '../context/AuthContext': {useAuth: () => ({user: {uid: 'owner'}})},
+    '../config/features': {ACTIVITY_ENABLED: true},
     '../services/api': {getUserAppearance: () => remote.promise, saveUserAppearance: () => write.promise,
       getSavedGooglePhoto: async () => null, getSavedGooglePhotos: async () => []},
     './appearance': {DEFAULT_APPEARANCE: defaults, normalizeAppearance: (value) => value},

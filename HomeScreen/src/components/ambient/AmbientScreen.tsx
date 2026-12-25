@@ -1,5 +1,6 @@
 import Text from '../shared/ReadingText';
 import {useTheme} from '../../theme/ThemeContext';
+import {ACTIVITY_ENABLED} from '../../config/features';
 import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
@@ -147,7 +148,7 @@ export default function AmbientScreen({ preference, selectedPhotos }: Props) {
       value: nextEvent(schedule, upcomingEvents, now),
     });
   if (
-    preference.info.activity &&
+    ACTIVITY_ENABLED && preference.info.activity &&
     health?.status !== 'not_connected' &&
     health?.steps !== undefined
   ) {

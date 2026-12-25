@@ -1,3 +1,4 @@
+import {ACTIVITY_ENABLED} from '../../shared/features';
 import type {User} from 'firebase/auth';
 import {createApiClient} from '../../shared/apiClient';
 import {requiredElement, statusWriter} from '../../shared/dom';
@@ -9,7 +10,7 @@ const ACTIONS = [
     confirmation: 'Remove selected photos, disconnect Photos, and sign out all TVs?',
     success: 'Saved photos and Photos access removed. Sign in again to continue.'},
   {selector: '#disconnect-google-button', action: 'disconnectGoogle',
-    confirmation: 'Disconnect Calendar, Tasks and activity, and sign out all TVs?',
+    confirmation: `Disconnect ${ACTIVITY_ENABLED ? 'Calendar, Tasks and activity' : 'Calendar and Tasks'}, and sign out all TVs?`,
     success: 'Google dashboard access removed. Pair again to reconnect.'},
   {selector: '#revoke-button', action: 'signOutEverywhere',
     confirmation: 'Sign out every TV and browser session for this account?',
@@ -46,7 +47,7 @@ export function createAccountController(root: HTMLElement, apiUrl: string,
       const result = await request<{connections: {dashboardGoogle: boolean; mealSheet: boolean; photos: boolean}}>('accountSecurity');
       if (operation !== generation) return;
       const entries = [
-        ['Calendar, Tasks & activity', result.connections.dashboardGoogle],
+        [ACTIVITY_ENABLED ? 'Calendar, Tasks & activity' : 'Calendar & Tasks', result.connections.dashboardGoogle],
         ['Google Sheets', result.connections.mealSheet],
         ['Google Photos', result.connections.photos],
       ] as const;

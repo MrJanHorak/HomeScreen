@@ -1,5 +1,8 @@
 # People and shared activity
 
+**Off in version 1.** Everything on this page needs `ACTIVITY_ENABLED=true` on the backend,
+`VITE_ACTIVITY_ENABLED=true` for the companion and `EXPO_PUBLIC_ACTIVITY_ENABLED=true` for the TV.
+
 Implemented in source: Settings → People on the TV and `/people` on the
 companion site. Deploy the backend and companion and install the updated TV
 app together before using this feature.

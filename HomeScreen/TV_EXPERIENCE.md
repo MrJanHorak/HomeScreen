@@ -57,6 +57,13 @@ and hides the ones it leaves out. Colors, fonts, photos and card styles stay the
 **My arrangement** returns to your own card places; it is kept until the app restarts.
 For longer, save the design on the companion site first.
 
+## Activity
+
+Activity is left out of version 1. Builds without `EXPO_PUBLIC_ACTIVITY_ENABLED=true`
+hide activity cards, the People section and the ambient activity option, and never ask
+for shared activity. A saved design keeps its activity cards until its layout or cards
+are edited, so they return when Activity does.
+
 ## Themes, fonts and card looks
 
 Settings → **Themes** sets the colors, font, card look and background in one step

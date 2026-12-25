@@ -6,12 +6,13 @@ import {fetchActiveTasks} from "./googleTasks";
 import {fetchHealthData} from "./googleFit";
 import {fetchLocalWeather} from "./weatherService";
 import {fetchMealPlan} from "./mealSheet";
+import {activityEnabled} from "../utils/features";
 import {mergeDashboardSources} from "../utils/dashboardSources";
 
 function unavailableHealth(tokens: StoredUserTokens): HealthSummary {
   return {
     status: "unavailable",
-    message: "Google Fit activity is unavailable right now. Try refreshing later.",
+    message: activityEnabled() ? "Google Fit activity is unavailable right now. Try refreshing later." : "Activity is not available in this version.",
     steps: 0,
     stepGoal: tokens.stepGoal || 10000,
     distance: 0,
@@ -29,10 +30,10 @@ export async function fetchUserDashboard(userId: string, timeZone = "UTC", previ
   const [calendar, tasks, health, weather, meals] = await Promise.allSettled([
     fetchCalendarEvents(tokens.google),
     fetchActiveTasks(tokens.google),
-    fetchHealthData(tokens.google, {
+    activityEnabled() ? fetchHealthData(tokens.google, {
       stepGoal: tokens.stepGoal,
       distanceGoal: tokens.distanceGoal,
-    }, timeZone),
+    }, timeZone) : unavailableHealth(tokens),
     fetchLocalWeather(tokens.savedLocations?.find((loc) => loc.isDefault)?.query ||
       tokens.savedLocations?.[0]?.query || tokens.location || tokens.weatherCity),
     fetchMealPlan(tokens.mealSheet),

@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import {View, StyleSheet, ScrollView, Platform, useWindowDimensions} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
+import {ACTIVITY_ENABLED} from '../../config/features';
 import ThemeSettings from './appearance/ThemeSettings';
 import ReadingSettings from './appearance/ReadingSettings';
 import AccessibilitySettings from './accessibility/AccessibilitySettings';
@@ -54,6 +55,8 @@ const SECTIONS: {
   { id: 'apps', label: 'Apps', icon: 'apps' },
   { id: 'device', label: 'Device', icon: 'television' },
 ];
+// Everything under People is about sharing activity.
+const AVAILABLE_SECTIONS = SECTIONS.filter((item) => ACTIVITY_ENABLED || item.id !== 'people');
 
 export default function SettingsDetailView({
   onPreviewAmbient = () => {},
@@ -82,7 +85,7 @@ export default function SettingsDetailView({
         accessibilityRole='tablist' accessibilityLabel='Settings sections' showsVerticalScrollIndicator
         onLayout={({nativeEvent: {layout}}) => {menuHeight.current = layout.height;}}
         onScroll={({nativeEvent}) => {menuOffset.current = nativeEvent.contentOffset.y;}} scrollEventThrottle={16}>
-        {SECTIONS.filter(
+        {AVAILABLE_SECTIONS.filter(
           (item) => Platform.OS === 'android' || item.id !== 'apps',
         ).map((item) => {
           const active = section === item.id;
@@ -142,7 +145,7 @@ export default function SettingsDetailView({
         style={[styles.content, section === 'cards' && styles.hiddenSection]}
         contentContainerStyle={styles.contentInner}
         showsVerticalScrollIndicator
-        accessibilityLabel={`${SECTIONS.find((item) => item.id === section)?.label} options`}
+        accessibilityLabel={`${AVAILABLE_SECTIONS.find((item) => item.id === section)?.label} options`}
       >
         {(section === 'colors' ||
           section === 'background' ||

@@ -4,6 +4,7 @@ import {createPortal} from 'react-dom';
 import {addPersonWidget, freeWidgetSpace, validWidgetLayout, widgetGridFromRows, widgetsFromLegacy, legacyWidgetProjection} from '../../../../functions/src/utils/widgets';
 import type {PeopleSettings} from '../../../../../shared/src/people';
 import type {Widget, WidgetLayout} from '../../../../functions/src/utils/widgets';
+import {ACTIVITY_ENABLED} from '../../shared/features';
 import {CARD_LABELS} from '../dashboard/appearanceModel';
 import type {Appearance} from '../dashboard/appearanceModel';
 import {WidgetCanvas} from '../dashboard/grid/WidgetCanvas';
@@ -20,6 +21,7 @@ function WidgetStudio({appearance, busy, request, update, previewRoot, addRoot}:
   const [people, setPeople] = useState<PeopleSettings['people']>([]);
   const [personId, setPersonId] = useState(''); const [peopleLoading, setPeopleLoading] = useState(true);
   useEffect(() => {
+    if (!ACTIVITY_ENABLED) return;
     let active = true; setPeopleLoading(true);
     void request<PeopleSettings>('people').then((data) => {
       if (active) {setPeople(data.people); setPersonId((id) => data.people.some((p) => p.id === id) ? id : data.people[0]?.id || '');}
@@ -81,7 +83,7 @@ function WidgetStudio({appearance, busy, request, update, previewRoot, addRoot}:
       <FeedEditor request={request} busy={busy} apply={addFeed} actionLabel="Add feed widget"/>
       {!layout && message && <p role="alert" className="status" data-kind="error">{message}</p>}
     </section>, addRoot)}
-    {createPortal(<section className="studio-add-poll" aria-labelledby="studio-add-activity-title">
+    {ACTIVITY_ENABLED && createPortal(<section className="studio-add-poll" aria-labelledby="studio-add-activity-title">
       <div className="poll-section-heading"><div><h2 id="studio-add-activity-title">Add a person’s activity</h2><p className="field-hint">Each person has an independent card. Joining does not change your layout.</p></div><a className="guide-link" href="/people">Manage People →</a></div>
       <div className="widget-add-controls"><select aria-label="Person’s activity to add" disabled={busy || peopleLoading || !people.length} value={personId} onChange={(e) => setPersonId(e.target.value)}>
         <option value="">{peopleLoading ? 'Loading people…' : 'Choose a person'}</option>{people.map((person) => <option key={person.id} value={person.id}>{person.name}{layout?.widgets.some((w) => w.personId === person.id) ? ' · Already added' : ''}</option>)}</select>
@@ -99,7 +101,7 @@ function WidgetStudio({appearance, busy, request, update, previewRoot, addRoot}:
       {createPortal(<WidgetCanvas appearance={appearance} layout={layout} busy={busy} selected={selected} select={setSelected} label={label} votes={(widget) => rounds.find((r) => r.id === widget.roundId)?.total ?? 0} commit={commit} report={setMessage}/>, previewRoot)}
       <p id="widget-layout-help" className="widget-note">{layout.grid ? 'Drag widgets to move them. Drop onto another widget to swap their places and sizes. Drag the bottom-right corner to resize.' : 'Drag a widget onto another to reorder. Choose Free layout to move and resize widgets.'} Select a widget to style it below. You can also use arrow keys on a widget or its resize handle. Changes stay in your draft until Save to TV.</p>
       <p role="status" className="status" data-kind="error">{message}</p>
-      {layout.widgets.map((widget, index) => <article className={`widget-row ${selected === widget.id ? 'is-selected' : ''}`} key={widget.id}>
+      {layout.widgets.map((widget, index) => (ACTIVITY_ENABLED || widget.kind !== 'activity') && <article className={`widget-row ${selected === widget.id ? 'is-selected' : ''}`} key={widget.id}>
         <div className="widget-toolbar widget-heading"><h3>{label(widget)}</h3><button type="button" className="button button-secondary" aria-expanded={selected === widget.id} disabled={busy} onClick={() => setSelected(selected === widget.id ? '' : widget.id)}>{selected === widget.id ? 'Hide controls' : 'Edit widget'}</button></div>
         <div className="widget-toolbar"><label><input type="checkbox" disabled={busy} checked={widget.visible} onChange={(e) => visibility(widget, e.target.checked)}/>Visible</label>
           {!layout.grid && <><button type="button" className="button button-secondary" aria-label={`Move ${label(widget)} earlier`} disabled={busy || index === 0} onClick={() => {const widgets = [...layout.widgets]; [widgets[index - 1], widgets[index]] = [widgets[index], widgets[index - 1]]; commit({...layout, widgets});}}>↑</button><button type="button" className="button button-secondary" aria-label={`Move ${label(widget)} later`} disabled={busy || index === layout.widgets.length - 1} onClick={() => {const widgets = [...layout.widgets]; [widgets[index], widgets[index + 1]] = [widgets[index + 1], widgets[index]]; commit({...layout, widgets});}}>↓</button></>}

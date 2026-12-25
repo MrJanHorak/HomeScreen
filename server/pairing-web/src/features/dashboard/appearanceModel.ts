@@ -2,10 +2,11 @@ import {DEFAULT_READING, normalizeReading} from '../../../../functions/src/utils
 import type {ReadingPreference} from '../../../../functions/src/utils/reading';
 import {DEFAULT_LOOK, normalizeLook} from '../../../../functions/src/utils/look';
 import type {Look} from '../../../../functions/src/utils/look';
+import {ACTIVITY_ENABLED} from '../../shared/features';
 import {isRecord} from '../../../../../shared/src/validation';
 import {validGrid} from '../../../../functions/src/utils/dashboardLayout';
 import type {DashboardGridLayout} from '../../../../functions/src/utils/dashboardLayout';
-import {rowLayoutCards} from '../../../../functions/src/utils/layouts';
+import {rowLayoutCards, withoutActivity} from '../../../../functions/src/utils/layouts';
 import {validCardStyles} from '../../../../functions/src/utils/cardStyle';
 import type {CardStyles} from '../../../../functions/src/utils/cardStyle';
 import {validWidgetLayout} from '../../../../functions/src/utils/widgets';
@@ -85,7 +86,7 @@ export function normalizeAppearance(value: unknown): Appearance {
     if (!unique.some((card) => card.id === id)) unique.push({id, visible: id !== 'activity', size: 'standard'});
   }
   if (!unique.some((card) => card.visible)) unique[0].visible = true;
-  return {
+  const appearance: Appearance = {
     layout: validLayout(value.layout) ? value.layout : 'balanced',
     ...(validWidgetLayout(value.widgetLayout) ? {widgetLayout: structuredClone(value.widgetLayout)} : value.widgetLayout === null ? {widgetLayout: null} : {}),
     palette: validPalette(value.palette) ? value.palette : 'night',
@@ -100,6 +101,7 @@ export function normalizeAppearance(value: unknown): Appearance {
     cardStyles: validCardStyles(value.cardStyles) ? structuredClone(value.cardStyles) : {},
     ambient: value.ambient ? normalizeAmbient(value.ambient) : undefined,
   };
+  return ACTIVITY_ENABLED ? appearance : withoutActivity(appearance);
 }
 
 export function appearanceDifferences(draft: Appearance, published: Appearance): string[] {

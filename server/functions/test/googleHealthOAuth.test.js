@@ -1,3 +1,4 @@
+process.env.ACTIVITY_ENABLED = 'true'; // These tests cover Activity, which is off by default.
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');

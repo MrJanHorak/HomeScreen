@@ -186,19 +186,19 @@ The older directory tree and JSON example above illustrate core modules/data rat
    - Enable the following APIs:
      - **Google Calendar API**
      - **Google Tasks API**
-     - **Fitness API**
+     - **Fitness API**, only with `ACTIVITY_ENABLED=true`
      - **Google Sheets API** for optional meals
      - **Google Photos Picker API** for optional personal backgrounds
    - Create an **OAuth 2.0 Client ID** (Web application). Add the exact `GOOGLE_REDIRECT_URI` function URL as an authorized redirect URI.
    - Add scopes:
      - `https://www.googleapis.com/auth/calendar.readonly`
      - `https://www.googleapis.com/auth/tasks`
-     - `https://www.googleapis.com/auth/fitness.activity.read`
-     - `https://www.googleapis.com/auth/fitness.location.read`
+     - `https://www.googleapis.com/auth/fitness.activity.read` and `https://www.googleapis.com/auth/fitness.location.read`, only with `ACTIVITY_ENABLED=true`
      - `https://www.googleapis.com/auth/spreadsheets.readonly` for optional meals
      - `https://www.googleapis.com/auth/photospicker.mediaitems.readonly` for optional personal backgrounds
 2. In **[OpenWeatherMap](https://openweathermap.org/api)**:
    - Create an API key.
+   Activity is off by default. Without it, pairing asks only for Calendar and Tasks, the dashboard never contacts Google Fit, and activity invitations are closed. To use it, set `ACTIVITY_ENABLED=true` here, `EXPO_PUBLIC_ACTIVITY_ENABLED=true` for the TV build and `VITE_ACTIVITY_ENABLED=true` for the companion build.
 3. Copy `.env.example` to `.env` in `server/functions`, then set `GOOGLE_CLIENT_ID`, `GOOGLE_REDIRECT_URI`, and `PAIRING_URL`. Provision the private values as Firebase function secrets:
    ```bash
    firebase functions:secrets:set GOOGLE_CLIENT_SECRET

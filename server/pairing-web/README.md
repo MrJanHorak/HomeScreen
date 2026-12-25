@@ -109,11 +109,13 @@ firebase deploy --only functions,hosting
 
 Hosting also runs the web build before a Hosting deploy. `../firestore.rules` is the deny-all client policy for this repo, which accesses Firestore only through Cloud Functions. Review and merge it with any rules used by other apps on the Firebase project before deploying Firestore rules.
 
+Activity, People and activity goals are left out unless the site is built with `VITE_ACTIVITY_ENABLED=true`. The TV build and backend have their own switches; see the [backend setup](../functions/README.md).
+
 For local UI work, run `npm run dev` from `server/pairing-web`. The full OAuth round trip also needs a registered callback URI and matching `PAIRING_URL` for that environment.
 
 The draft/design/history milestone requires deploying both `appearanceStudio` and the updated `userAppearance` function with Hosting. It keeps the existing TV API and needs no TV rebuild. Weather/favorites/photo sync additionally requires the new `userPreferences` and `deviceApps` functions, updated `googlePhotosPicker`, `googleOAuthCallback`, and `userAppearance`, Hosting routes, and the updated TV binary. No Firestore rules change is required. Data is scoped to the authenticated owner and removed by the existing recursive account deletion.
 
-Studio browser regression tests use a local Vite fixture with mocked authenticated APIs, without Google sign-in or production writes. With Playwright and its Chromium runtime available, start Vite and run `node --test test/appearanceEditor.test.cjs`. `STUDIO_TEST_URL` can override `http://127.0.0.1:5173`; `NODE_PATH` can point to bundled Playwright packages, and `PLAYWRIGHT_CHROMIUM_EXECUTABLE` can select an installed headless Chromium. The fixture is outside the production bundle. Backend tests run with `npm --prefix ../functions test`.
+Studio browser regression tests use a local Vite fixture with mocked authenticated APIs, without Google sign-in or production writes. With Playwright and its Chromium runtime available, start the test server with `npm run test:serve` and run `node --test test/appearanceEditor.test.cjs`. `STUDIO_TEST_URL` can override `http://127.0.0.1:5173`; `NODE_PATH` can point to bundled Playwright packages, and `PLAYWRIGHT_CHROMIUM_EXECUTABLE` can select an installed headless Chromium. The fixture is outside the production bundle. Backend tests run with `npm --prefix ../functions test`.
 
 Run `npm run test:browser` for the full companion browser suite, including polls and people. Companion tests mock Firebase modules and all APIs, blocking external network calls. The original companion fixtures verify five routes at 320/390/768/1024/1440px, weather conflict handling, ambient publishing, photo purposes/expiry/sign-out, and per-TV favorites. Set `COMPANION_SCREENSHOTS` to an output directory to save phone/tablet/laptop screenshots.
 

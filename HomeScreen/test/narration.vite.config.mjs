@@ -9,6 +9,7 @@ export default {
   resolve: {extensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.js', '.json'], alias: {'react-native': path.resolve(root, '../node_modules/react-native-web')}},
   plugins: [{name: 'narration-fixtures', enforce: 'pre', resolveId(id, importer) {
     if (/\/theme\/ThemeContext$/.test(id)) return path.join(root, 'narrationThemeFixture.ts');
+    if (/\/config\/features$/.test(id)) return path.join(root, 'featuresFixture.ts');
     if (id === './speechDriver') return path.resolve(root, '../src/accessibility/speechDriver.web.ts');
     if (id === './narrationEnvironment') return path.join(root, 'narrationNativeFixture.ts');
     if (id === '@react-native-async-storage/async-storage') return path.join(root, 'narrationStorageFixture.ts');

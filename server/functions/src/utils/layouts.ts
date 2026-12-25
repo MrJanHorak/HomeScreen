@@ -108,3 +108,17 @@ export function currentLayout(appearance: Arranged): ReadyLayoutId | null {
   const now = arrangement(widgetsOf(appearance));
   return (Object.keys(READY_LAYOUTS) as ReadyLayoutId[]).find((id) => arrangement(widgetsOf(applyLayout(appearance, id))) === now) || null;
 }
+
+/** What to show while Activity is switched off. The saved design keeps its activity cards until the person edits it. */
+export function withoutActivity<T extends Arranged>(appearance: T): T {
+  const isActivity = (id: string) => id === "activity" || id.startsWith("activity_");
+  const {cards, grid, widgetLayout} = appearance;
+  if (!cards.some((card) => isActivity(card.id) && card.visible) &&
+    !widgetLayout?.widgets.some((widget) => widget.kind === "activity" && widget.visible)) return appearance;
+  const hide = <V extends {id: string; visible: boolean}>(items: V[]) => items.map((item) => isActivity(item.id) ? {...item, visible: false} : item);
+  const next = {...appearance, cards: hide(cards), grid: grid && {...grid, items: grid.items.filter((item) => !isActivity(item.id))},
+    ...(widgetLayout && {widgetLayout: {...widgetLayout, widgets: hide(widgetLayout.widgets),
+      grid: widgetLayout.grid && {...widgetLayout.grid, items: widgetLayout.grid.items.filter((item) => !isActivity(item.id))}}})};
+  const left = widgetLayout ? hide(widgetLayout.widgets) : hide(cards);
+  return left.some((item) => item.visible) ? next : applyLayout(next, "balanced");
+}

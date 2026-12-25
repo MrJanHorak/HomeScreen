@@ -11,7 +11,7 @@ import {normalizeReading} from '../../../server/functions/src/utils/reading';
 import type {ReadingPreference} from '../../../server/functions/src/utils/reading';
 import {displayFont, normalizeLook} from '../../../server/functions/src/utils/look';
 import type {Look} from '../../../server/functions/src/utils/look';
-import {applyLayout, currentLayout} from '../../../server/functions/src/utils/layouts';
+import {applyLayout, currentLayout, withoutActivity} from '../../../server/functions/src/utils/layouts';
 import type {ReadyLayoutId} from '../../../server/functions/src/utils/layouts';
 import {applyTheme, clearCardStyles} from '../../../server/functions/src/utils/themes';
 import type {ThemeId} from '../../../server/functions/src/utils/themes';
@@ -28,6 +28,7 @@ import {
 } from '../services/api';
 import type { SelectedPhoto } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import {ACTIVITY_ENABLED} from '../config/features';
 import {
   AmbientPreference,
   CardId,
@@ -265,18 +266,20 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(timer);
   }, [ready, uid]);
 
+  // The dashboard, previews and editors all work from what is shown; saving a color keeps the stored cards.
+  const shown = useMemo(() => ACTIVITY_ENABLED ? appearance : withoutActivity(appearance), [appearance]);
   const value = useMemo<AppearanceContextValue>(
     () => ({
-      appearance,
+      appearance: shown,
       ready,
       photoDataUrl,
       ambientPhotos,
       selectLayout: (id) => {
-        if (!currentLayout(appearance)) setOwnLayout(arrangementOf(appearance));
-        setAppearance(applyLayout(appearance, id));
+        if (!currentLayout(shown)) setOwnLayout(arrangementOf(shown));
+        setAppearance(applyLayout(shown, id));
       },
-      ownLayout: currentLayout(appearance) ? ownLayout : arrangementOf(appearance),
-      restoreOwnLayout: () => {if (ownLayout && currentLayout(appearance)) setAppearance({...appearance, ...ownLayout});},
+      ownLayout: currentLayout(shown) ? ownLayout : arrangementOf(shown),
+      restoreOwnLayout: () => {if (ownLayout && currentLayout(shown)) setAppearance({...shown, ...ownLayout});},
       setReadingPreference: (reading) => setAppearance((current) => ({...current, reading: normalizeReading(reading)})),
       setLook: (changes) => setAppearance((current) => ({...current, look: normalizeLook({...current.look, ...changes})})),
       selectTheme: (id) => setAppearance((current) => applyTheme(current, id)),
@@ -364,7 +367,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       resetAppearance: () => setAppearance((current) => ({...DEFAULT_APPEARANCE, ...(current.widgetLayout
         ? {widgetLayout: current.widgetLayout, ...legacyWidgetProjection(current.widgetLayout), layout: 'custom' as const} : {})})),
     }),
-    [ambientPhotos, appearance, ownLayout, photoDataUrl, ready],
+    [ambientPhotos, shown, ownLayout, photoDataUrl, ready],
   );
 
   const theme = useMemo(

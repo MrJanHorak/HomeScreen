@@ -6,6 +6,7 @@ import { useAppearance, useTheme } from '../../../theme/ThemeContext';
 import { AMBIENT_INFO_IDS, PLASMA_PRESETS } from '../../../theme/appearance';
 import type { AmbientPreference } from '../../../theme/appearance';
 import GooglePhotosBackgroundPicker from '../shared/GooglePhotosBackgroundPicker';
+import {ACTIVITY_ENABLED} from '../../../config/features';
 import AmbientBackdrop from '../../ambient/AmbientBackdrop';
 
 const INFO_LABELS: Record<keyof AmbientPreference['info'], string> = {
@@ -274,7 +275,7 @@ export default function AmbientSettings({
         see.
       </Text>
       <View style={styles.row}>
-        {AMBIENT_INFO_IDS.map((id) => (
+        {AMBIENT_INFO_IDS.filter((id) => ACTIVITY_ENABLED || id !== 'activity').map((id) => (
           <Choice
             key={id}
             label={INFO_LABELS[id]}

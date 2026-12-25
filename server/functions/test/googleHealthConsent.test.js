@@ -1,3 +1,4 @@
+process.env.ACTIVITY_ENABLED = 'true'; // These tests cover Activity, which is off by default.
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {completeGoogleHealthConsent, GOOGLE_HEALTH_ACTIVITY_SCOPE} = require('../lib/services/googleHealthConsent');
