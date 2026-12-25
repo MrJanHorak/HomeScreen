@@ -15,7 +15,7 @@ export const useAppearance = () => ({appearance, ready: true, setReadingPreferen
   setGooglePhotos: noop, setAmbientPreference: noop, moveCard: noop, toggleCard: noop, toggleCardSize: noop,
   resetAppearance: noop, setWidgetLayout: noop, applySavedLayout: noop});
 export const auth = {currentUser: {uid: 'test-owner'}};
-export const useAuth = () => ({user: {uid: 'test-owner'}, signOut: noop});
+export const useAuth = () => ({guest: false, profileId: 'test-owner', signOut: noop});
 const date = (offset: number) => {const d = new Date(); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;};
 const weather = {temp: '72°', condition: 'Partly cloudy', location: 'Home', feelsLike: 70, high: 78, low: 61, humidity: 54,
   highLowPeriod: 'rest_of_day', observedAt: new Date().toISOString(), timezoneOffset: -14400,
