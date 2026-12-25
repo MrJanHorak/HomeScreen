@@ -85,7 +85,7 @@ export default function FavoriteAppsCarousel() {
               style={[
                 styles.tile,
                 compact && styles.compactTile,
-                { width: tileWidth, borderColor: focused === app.packageName
+                { width: tileWidth, backgroundColor: theme.colors.modalSurface, borderColor: focused === app.packageName
                   ? theme.colors.focusRing : theme.colors.glassBorder },
                 focused === app.packageName && [styles.focusedTile, {backgroundColor: accentTint(theme, 0.2)}],
                 focused === app.packageName && reduced && {transform: [{scale: 1}]},
@@ -119,7 +119,6 @@ const styles = StyleSheet.create({
     height: 78,
     borderRadius: 12,
     borderWidth: 2,
-    backgroundColor: 'rgba(10, 18, 32, 0.76)',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
