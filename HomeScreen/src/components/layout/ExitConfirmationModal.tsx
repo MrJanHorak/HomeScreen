@@ -25,7 +25,9 @@ export default function ExitConfirmationModal({
       transparent
       visible={visible}
       animationType={reduced ? 'none' : 'fade'}
-      onRequestClose={onCancel}
+      // Android sends Back here while the dialog is open. A second Back must leave
+      // the app: Google Play requires repeated presses to reach the TV home screen.
+      onRequestClose={onExit}
     >
       <View style={styles.scrim}>
         <View style={[styles.dialog, {
@@ -34,7 +36,7 @@ export default function ExitConfirmationModal({
         }]}>
           <Text style={[styles.title, { color: theme.colors.textPrimary }]}>Exit HomeScreen?</Text>
           <Text style={[styles.message, { color: theme.colors.textSecondary }]}>
-            Are you sure you want to close the app?
+            Press Back again to exit, or choose Stay in app.
           </Text>
           <View style={styles.actions}>
             <Pressable
