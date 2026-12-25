@@ -54,6 +54,8 @@ one position. Ambient animation loops and timers stop when backgrounded.
 Settings → **Layout** offers three row layouts and six grid layouts: Calendar wall,
 Photo first, Movie night, Kitchen, Side panel and Morning paper. A layout moves cards
 and hides the ones it leaves out. Colors, fonts, photos and card styles stay the same.
+**My arrangement** returns to your own card places; it is kept until the app restarts.
+For longer, save the design on the companion site first.
 
 ## Themes, fonts and card looks
 

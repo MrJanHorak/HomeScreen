@@ -15,7 +15,7 @@ import {styles} from './appearanceStyles';
 export default function SavedLayoutSettings() {
   const theme = useTheme();
   const {user} = useAuth();
-  const {appearance, ready, selectLayout, applySavedLayout} = useAppearance();
+  const {appearance, ready, selectLayout, ownLayout, restoreOwnLayout, applySavedLayout} = useAppearance();
   const [designs, setDesigns] = useState<SavedDesign[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -34,6 +34,9 @@ export default function SavedLayoutSettings() {
   return <>
     <Text style={[styles.description, copy]}>Moves your cards without changing colors, fonts or photos. Cards a layout leaves out are hidden, and you can show them again in Cards. Morning paper adds a headlines card if you have none; change its source there too.</Text>
     <View style={styles.options}>
+      {ownLayout && <Option label='My arrangement' subtitle='The way you placed your cards. Kept here until the app restarts'
+        preview={<LayoutPreview cards={ownLayout.cards} appearance={{...appearance, ...ownLayout}}/>}
+        selected={!active} disabled={!ready} onPress={restoreOwnLayout}/>}
       {(Object.keys(READY_LAYOUTS) as ReadyLayoutId[]).map((id) => {
         const arranged = applyLayout(appearance, id);
         return <Option key={id} label={READY_LAYOUTS[id].label} subtitle={READY_LAYOUTS[id].description}

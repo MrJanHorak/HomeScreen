@@ -11,7 +11,7 @@ import {normalizeReading} from '../../../server/functions/src/utils/reading';
 import type {ReadingPreference} from '../../../server/functions/src/utils/reading';
 import {displayFont, normalizeLook} from '../../../server/functions/src/utils/look';
 import type {Look} from '../../../server/functions/src/utils/look';
-import {applyLayout} from '../../../server/functions/src/utils/layouts';
+import {applyLayout, currentLayout} from '../../../server/functions/src/utils/layouts';
 import type {ReadyLayoutId} from '../../../server/functions/src/utils/layouts';
 import {applyTheme, clearCardStyles} from '../../../server/functions/src/utils/themes';
 import type {ThemeId} from '../../../server/functions/src/utils/themes';
@@ -48,6 +48,9 @@ interface AppearanceContextValue {
   appearance: DashboardAppearance;
   ready: boolean;
   selectLayout: (id: ReadyLayoutId) => void;
+  /** The person's own arrangement, kept until the app restarts so ready-made layouts are safe to try. */
+  ownLayout: OwnLayout | null;
+  restoreOwnLayout: () => void;
   selectPalette: (palette: PaletteChoice) => void;
   setReadingPreference: (reading: ReadingPreference) => void;
   setLook: (changes: Partial<Look>) => void;
@@ -68,6 +71,10 @@ interface AppearanceContextValue {
   applySavedLayout: (appearance: unknown) => void;
 }
 
+type OwnLayout = Pick<DashboardAppearance, 'layout' | 'cards' | 'grid' | 'cardStyles' | 'widgetLayout'>;
+const arrangementOf = ({layout, cards, grid, cardStyles, widgetLayout = null}: DashboardAppearance): OwnLayout =>
+  ({layout, cards, grid, cardStyles, widgetLayout});
+
 const AppearanceContext = createContext<AppearanceContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
@@ -78,6 +85,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [fontsReady, fontError] = useReadingFonts(
     displayFont(normalizeReading(appearance.reading), normalizeLook(appearance.look)).native,
   );
+  const [ownLayout, setOwnLayout] = useState<OwnLayout | null>(null);
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [ambientPhotos, setAmbientPhotos] = useState<SelectedPhoto[]>([]);
   const photoRevision = useRef(-1);
@@ -93,6 +101,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     const currentGeneration = ++generation.current;
     setHydratedFor(null);
+    setOwnLayout(null);
     setAppearance(DEFAULT_APPEARANCE);
     setPhotoDataUrl(null);
     setAmbientPhotos([]);
@@ -262,7 +271,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       ready,
       photoDataUrl,
       ambientPhotos,
-      selectLayout: (id) => setAppearance((current) => applyLayout(current, id)),
+      selectLayout: (id) => {
+        if (!currentLayout(appearance)) setOwnLayout(arrangementOf(appearance));
+        setAppearance(applyLayout(appearance, id));
+      },
+      ownLayout: currentLayout(appearance) ? ownLayout : arrangementOf(appearance),
+      restoreOwnLayout: () => {if (ownLayout && currentLayout(appearance)) setAppearance({...appearance, ...ownLayout});},
       setReadingPreference: (reading) => setAppearance((current) => ({...current, reading: normalizeReading(reading)})),
       setLook: (changes) => setAppearance((current) => ({...current, look: normalizeLook({...current.look, ...changes})})),
       selectTheme: (id) => setAppearance((current) => applyTheme(current, id)),
@@ -350,7 +364,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       resetAppearance: () => setAppearance((current) => ({...DEFAULT_APPEARANCE, ...(current.widgetLayout
         ? {widgetLayout: current.widgetLayout, ...legacyWidgetProjection(current.widgetLayout), layout: 'custom' as const} : {})})),
     }),
-    [ambientPhotos, appearance, photoDataUrl, ready],
+    [ambientPhotos, appearance, ownLayout, photoDataUrl, ready],
   );
 
   const theme = useMemo(

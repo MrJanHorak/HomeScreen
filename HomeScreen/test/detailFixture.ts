@@ -10,7 +10,7 @@ const noop = () => {};
 const params = new URLSearchParams(location.search);
 const appearance = {...DEFAULT_APPEARANCE, look: normalizeLook({font: params.get('font')}), ...(params.has('reading') && {reading: DYSLEXIA_READING})};
 export const useTheme = () => ({...themeForPalette(appearance.palette, appearance.customAccent, appearance.backgroundColor, appearance.background, appearance.reading, appearance.look), fontsReady: true, fontError: null});
-export const useAppearance = () => ({appearance, ready: true, setReadingPreference: noop, setLook: noop, selectLayout: noop, selectPalette: noop,
+export const useAppearance = () => ({appearance, ready: true, setReadingPreference: noop, setLook: noop, selectLayout: noop, ownLayout: null, restoreOwnLayout: noop, selectPalette: noop,
   setCustomAccent: noop, setBackground: noop, setBackgroundColor: noop, photoDataUrl: null, ambientPhotos: [],
   setGooglePhotos: noop, setAmbientPreference: noop, moveCard: noop, toggleCard: noop, toggleCardSize: noop,
   resetAppearance: noop, setWidgetLayout: noop, applySavedLayout: noop});

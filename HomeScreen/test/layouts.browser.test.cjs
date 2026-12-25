@@ -47,6 +47,11 @@ for (const width of [960, 1920]) test(`layouts apply with the remote and keep co
     const text = await page.getByRole('button', {name}).textContent(); assert.match(text, /✓/);
   }
   await page.waitForFunction(() => window.settingsFixture.writes.at(-1)?.layout === 'calm');
+  // After trying several layouts, the original arrangement is still one choice away.
+  const own = page.getByRole('button', {name: /^My arrangement/});
+  await own.focus(); await page.keyboard.press('Enter');
+  assert.deepEqual((await state()).widgetLayout, initial.widgetLayout); assert.deepEqual((await state()).cards, initial.cards);
+  assert.match(await own.textContent(), /✓/); assert.equal(await own.evaluate((el) => el === document.activeElement), true);
   await page.getByRole('button', {name: /^Kitchen/}).focus(); await page.keyboard.press('Enter');
   await page.screenshot({path: `../artifacts/layouts-settings-${width}.png`});
   assert.deepEqual(errors, []);
