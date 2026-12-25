@@ -54,7 +54,7 @@ export const useDashboard = () => {
   schedule: Array.from({length: many ? 20 : 6}, (_, i) => ({id: String(i), title: ['Team standup', 'Grocery shopping', 'Dentist appointment', 'Meet a friend', 'Family dinner', 'Evening walk'][i%6], time: '10:30 AM', endTime: '11:30 AM', category: 'Home', color: '#38bdf8', date: date(0)})),
   upcomingEvents: Array.from({length: 6}, (_, i) => ({id: `next${i}`, title: 'Upcoming appointment', time: '11:00 AM', endTime: '12:00 PM', category: 'Home', color: '#38bdf8', date: date(i+1)})),
   tasks: Array.from({length: many ? 30 : 8}, (_, i) => ({id: String(i), title: ['Pick up household supplies', 'Water the garden', 'Call a friend', 'Organize the bookshelf'][i%4], due: 'Tomorrow', completed: false})),
-  completeTask: async (id: string) => {Object.assign(window, {lastCompletedTask: id});},
+  completeTask: (task: {id: string}) => {Object.assign(window, {lastCompletedTask: task.id});}, undoTask: noop, taskError: null,
   ...outage, ...override,
 };};
 export const usePeople = () => ({people: [], error: null});

@@ -374,6 +374,7 @@ test('DashboardProvider clears card loading from disk, maps default-city weather
     '../services/dashboardCache': {loadDashboardCache: async (uid) => {assert.equal(uid, 'owner'); return data;},
       saveDashboardCache: async () => {}},
     '../services/dashboardSession': {createDashboardSession},
+    '../services/taskCompletion': load('src/services/taskCompletion.ts'),
     '../services/weatherState': load('src/services/weatherState.ts'),
     '../services/weatherLocationService': {DEFAULT_LOCATIONS: [{id: 'ny', name: 'New York', query: 'New York, US', isDefault: true}],
       loadStoredLocations: async () => ({locations, activeId: 'denver'}), persistLocations: async () => {},
@@ -448,6 +449,7 @@ test('preference hydration and city-list edits do not fetch the summary again; d
     },
     '../services/dashboardCache': {loadDashboardCache: async () => data, saveDashboardCache: async () => {}},
     '../services/dashboardSession': {createDashboardSession},
+    '../services/taskCompletion': load('src/services/taskCompletion.ts'),
     '../services/weatherState': load('src/services/weatherState.ts'),
     '../services/weatherLocationService': {
       DEFAULT_LOCATIONS: locations, loadStoredLocations: async () => ({locations: [...locations], activeId: 'denver'}),

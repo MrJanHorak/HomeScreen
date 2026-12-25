@@ -158,11 +158,12 @@ export default function AmbientScreen({ preference, selectedPhotos }: Props) {
       value: `${health.steps.toLocaleString()} steps today`,
     });
   }
+  const pending = tasks.filter((task) => !task.completed);
   if (preference.info.tasks && !connect && sources?.tasks.status !== 'not_connected')
     details.push({
       label: 'TASKS',
-      value: tasks.length
-        ? `${tasks.length} to do  ·  ${tasks[0].title}`
+      value: pending.length
+        ? `${pending.length} to do  ·  ${pending[0].title}`
         : 'All caught up',
     });
   if (preference.info.meals && meals.status === 'ok' && meals.items.length) {
