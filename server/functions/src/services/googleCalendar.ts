@@ -33,7 +33,7 @@ function formatTimeString(isoString: string, timeZone: string): string {
   });
 }
 
-type CalendarEntry = Pick<CalendarV3.Schema$CalendarListEntry,
+export type CalendarEntry = Pick<CalendarV3.Schema$CalendarListEntry,
   "id" | "summary" | "backgroundColor" | "primary">;
 
 /** Expand all-day and timed events onto each local date they occupy. */
@@ -106,10 +106,18 @@ export function buildCalendarFeed(
   };
 }
 
-/** Fetch today and the next 14 days across the user's selected calendars. */
-export async function fetchCalendarEvents(tokens: GoogleTokens): Promise<CalendarFeed> {
-  const empty: CalendarFeed = { today: [], upcoming: [] };
-  if (!tokens?.accessToken && !tokens?.refreshToken) return empty;
+export interface CalendarItem {calendar: CalendarEntry; event: CalendarV3.Schema$Event}
+
+/** An event that Google already returned does not appear again through a calendar link. */
+export function withoutDuplicates(google: CalendarItem[], linked: CalendarItem[]): CalendarItem[] {
+  const key = ({event}: CalendarItem) => `${event.iCalUID}|${event.start?.date || Date.parse(event.start?.dateTime || "")}`;
+  const seen = new Set(google.filter(({event}) => event.iCalUID).map(key));
+  return linked.filter((item) => !seen.has(key(item)));
+}
+
+/** Fetch today and the next 14 days across the user's selected calendars, together with any calendar links. */
+export async function fetchCalendarEvents(tokens: GoogleTokens, linked: CalendarItem[] = [], fallbackTimeZone = "UTC"): Promise<CalendarFeed> {
+  if (!tokens?.accessToken && !tokens?.refreshToken) return buildCalendarFeed(linked, new Date(), fallbackTimeZone);
 
   const auth = getOAuth2Client(tokens);
   const calendar = google.calendar({ version: "v3", auth });
@@ -150,7 +158,8 @@ export async function fetchCalendarEvents(tokens: GoogleTokens): Promise<Calenda
     for (let start = 0; start < calendarsToFetch.length; start += 5) {
       results.push(...await Promise.all(calendarsToFetch.slice(start, start + 5).map(fetchOne)));
     }
-    return buildCalendarFeed(results.flat(), now, timeZone);
+    const events = results.flat();
+    return buildCalendarFeed([...events, ...withoutDuplicates(events, linked)], now, timeZone);
   } catch (error) {
     logSafeError("Error fetching Google Calendar events", error);
     throw error;

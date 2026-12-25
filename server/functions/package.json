@@ -23,6 +23,7 @@
     "google-auth-library": "^10.9.1",
     "googleapis": "^182.0.0",
     "html-entities": "^2.6.0",
+    "ical.js": "^2.2.1",
     "ipaddr.js": "^2.2.0"
   },
   "devDependencies": {

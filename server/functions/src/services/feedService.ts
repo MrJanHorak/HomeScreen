@@ -105,7 +105,11 @@ export function publicFeedAddress(value: string): boolean {
     return false;
   }
 }
-export async function downloadFeed(value: string, redirects = 0, deadline = Date.now() + 10000): Promise<{xml: string; url: string}> {
+interface DownloadOptions {accept: string; maxBytes: number}
+const FEED_DOWNLOAD: DownloadOptions = {accept: "application/rss+xml, application/atom+xml, application/xml, text/xml", maxBytes: MAX_BYTES};
+export const CALENDAR_DOWNLOAD: DownloadOptions = {accept: "text/calendar, text/plain", maxBytes: 5 * 1024 * 1024};
+/** Shared by feeds and calendar links: public HTTPS addresses only, with bounded redirects, time and size. */
+export async function downloadFeed(value: string, redirects = 0, deadline = Date.now() + 10000, options = FEED_DOWNLOAD): Promise<{xml: string; url: string}> {
   const normalized = normalizeFeedUrl(value);
   if (!normalized || redirects > 3 || Date.now() >= deadline) throw new Error("Feed URL or redirect is unavailable.");
   const url = new URL(normalized);
@@ -118,23 +122,23 @@ export async function downloadFeed(value: string, redirects = 0, deadline = Date
   const result = await new Promise<{xml: string; location?: string}>((resolve, reject) => {
     const req = request(url, {agent: false, family: answer.family,
       lookup: (_host, _options, callback) => callback(null, answer.address, answer.family),
-      headers: {"Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml", "Accept-Encoding": "identity", "User-Agent": "HomeScreen-FeedReader/1.0"}}, (res) => {
+      headers: {"Accept": options.accept, "Accept-Encoding": "identity", "User-Agent": "HomeScreen-FeedReader/1.0"}}, (res) => {
       const status = res.statusCode || 0;
       if ([301, 302, 303, 307, 308].includes(status) && res.headers.location) {
         res.resume(); resolve({xml: "", location: res.headers.location}); return;
       }
-      if (status !== 200 || res.headers["content-encoding"] && res.headers["content-encoding"] !== "identity" || Number(res.headers["content-length"]) > MAX_BYTES) {
+      if (status !== 200 || res.headers["content-encoding"] && res.headers["content-encoding"] !== "identity" || Number(res.headers["content-length"]) > options.maxBytes) {
         res.resume(); reject(new Error("Feed could not be downloaded.")); return;
       }
       const chunks: Buffer[] = []; let bytes = 0;
       res.on("data", (chunk: Buffer) => {
-        bytes += chunk.length; if (bytes > MAX_BYTES) req.destroy(new Error("Feed is too large.")); else chunks.push(chunk);
+        bytes += chunk.length; if (bytes > options.maxBytes) req.destroy(new Error("Feed is too large.")); else chunks.push(chunk);
       });
       res.on("error", reject); res.on("end", () => resolve({xml: Buffer.concat(chunks).toString("utf8")}));
     });
     const timer = setTimeout(() => req.destroy(new Error("Feed request timed out.")), Math.max(1, deadline - Date.now()));
     req.on("close", () => clearTimeout(timer)); req.on("error", reject); req.end();
   });
-  if (result.location) return downloadFeed(new URL(result.location, url).href, redirects + 1, deadline);
+  if (result.location) return downloadFeed(new URL(result.location, url).href, redirects + 1, deadline, options);
   return {xml: result.xml, url: url.href};
 }

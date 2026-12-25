@@ -169,3 +169,12 @@ audit before release. The pairing site uses only Firebase Auth and App; its
 current production bundle contains no `@grpc/grpc-js`, `getAuthContext`, or
 `node-forge` signatures. Keep auditing the installed tree because build tooling
 and future imports can change the exposure.
+
+## Calendar links
+
+A published calendar address can act as a password, so `calendarLinks` stores it encrypted
+with `TOKEN_ENCRYPTION_KEY`, returns only its host name to clients and never logs it. Only the
+signed-in owner can add, change or remove links. Downloads use the feed reader's rules: public
+HTTPS addresses, a pinned DNS answer, three redirects, ten seconds and 5 MB. Repeat rules and
+event counts are bounded. Events for the next weeks are cached under the account and deleted with
+the link or the account.
