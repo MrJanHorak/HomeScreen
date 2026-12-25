@@ -5,7 +5,7 @@ import {useAppearance, useTheme} from '../../../theme/ThemeContext';
 import {CARD_LABELS, getCardRows} from '../../../theme/appearance';
 import type {CardId, CardPreference} from '../../../theme/appearance';
 import {cardInk, cardSurface} from '../../../../../server/functions/src/utils/cardStyle';
-import nightSkyImage from '../../../../assets/media/wp8860764-nasa-4k-wallpapers.jpg';
+import {DEFAULT_BACKGROUND} from '../../../theme/builtInPhotos';
 import {styles} from './appearanceStyles';
 import type {DashboardAppearance} from '../../../theme/appearance';
 import {themeForPalette} from '../../../theme/tvTheme';
@@ -65,7 +65,7 @@ export default function LayoutPreview({
   };
   const image =
     large && appearance.background === 'photo'
-      ? nightSkyImage
+      ? DEFAULT_BACKGROUND
       : large && appearance.background === 'google-photo' && photoDataUrl
         ? { uri: photoDataUrl }
         : null;

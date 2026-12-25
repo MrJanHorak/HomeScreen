@@ -17,7 +17,7 @@ import {MotionProvider} from './src/accessibility/MotionContext';
 import {RegionProvider} from './src/context/RegionContext';
 import {markStartup} from './src/services/startupTiming';
 
-import backgroundImage from './assets/media/wp8860764-nasa-4k-wallpapers.jpg';
+import {DEFAULT_BACKGROUND} from './src/theme/builtInPhotos';
 
 function StartupScreen() {
   return (
@@ -68,7 +68,7 @@ function ThemedScreen() {
   const backgroundReady = !initializing && (!profileId || ready);
   const selectedBackground = !backgroundReady ? undefined : appearance.background === 'google-photo' && photoDataUrl
     ? { uri: photoDataUrl }
-    : appearance.background === 'photo' ? backgroundImage : undefined;
+    : appearance.background === 'photo' ? DEFAULT_BACKGROUND : undefined;
   return (
     <>
       <StatusBar hidden />

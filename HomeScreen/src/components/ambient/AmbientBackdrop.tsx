@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import type { ImageSourcePropType } from 'react-native';
 import type { AmbientPreference } from '../../theme/appearance';
 import type { SelectedPhoto } from '../../services/api';
 import PlasmaBackdrop from './PlasmaBackdrop';
 import {useMotion} from '../../accessibility/MotionContext';
 
-import galleryOne from '../../../assets/media/wp8860764-nasa-4k-wallpapers.jpg';
-import galleryTwo from '../../../assets/media/wp8860783-nasa-4k-wallpapers.jpg';
-import galleryThree from '../../../assets/media/wp8860799-nasa-4k-wallpapers.jpg';
+import {BUILT_IN_PHOTOS} from '../../theme/builtInPhotos';
 
-const GALLERY: ImageSourcePropType[] = [galleryOne, galleryTwo, galleryThree];
+const GALLERY = BUILT_IN_PHOTOS.map(({source}) => source);
+/** The settings thumbnail is too small for readable text; its panel lists the credits instead. */
+const CREDIT_MIN_WIDTH = 400;
 
 /** Shared by ambient mode and its settings thumbnail. */
 export default function AmbientBackdrop({
@@ -135,6 +135,9 @@ export default function AmbientBackdrop({
           preference.photoSource === 'plasma' && styles.plasmaDim,
         ]}
       />
+      {preference.photoSource === 'gallery' && width >= CREDIT_MIN_WIDTH && (
+        <Text style={styles.credit}>{BUILT_IN_PHOTOS[photoIndex % BUILT_IN_PHOTOS.length].credit}</Text>
+      )}
     </View>
   );
 }
@@ -147,5 +150,6 @@ const styles = StyleSheet.create({
   },
   photo: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
   dim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0, 0, 0, 0.57)' },
+  credit: { position: 'absolute', left: '5%', right: '5%', bottom: '4%', textAlign: 'right', color: 'rgba(255, 255, 255, 0.62)', fontSize: 13 },
   plasmaDim: { backgroundColor: 'rgba(0, 0, 0, 0.22)' },
 });

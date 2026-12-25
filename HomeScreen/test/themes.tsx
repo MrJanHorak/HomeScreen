@@ -5,7 +5,7 @@ import FavoriteAppsCarousel from '../src/components/dashboard/favorites/Favorite
 import HeaderBar from '../src/components/dashboard/header/HeaderBar';
 import TVScreenWrapper from '../src/components/layout/TVScreenWrapper';
 import {normalizeAppearance} from '../src/theme/appearance';
-import photo from '../assets/media/wp8860764-nasa-4k-wallpapers.jpg';
+import {DEFAULT_BACKGROUND as photo} from '../src/theme/builtInPhotos';
 import {FEED_PRESETS} from '../../server/functions/src/utils/feedConfig';
 import type {FeedResult} from '../../server/functions/src/utils/feedConfig';
 import {applyLayout} from '../../server/functions/src/utils/layouts';

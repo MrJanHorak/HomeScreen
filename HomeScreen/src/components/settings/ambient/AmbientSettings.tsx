@@ -9,6 +9,7 @@ import type { AmbientPreference } from '../../../theme/appearance';
 import GooglePhotosBackgroundPicker from '../shared/GooglePhotosBackgroundPicker';
 import {ACTIVITY_ENABLED} from '../../../config/features';
 import AmbientBackdrop from '../../ambient/AmbientBackdrop';
+import {BUILT_IN_PHOTOS} from '../../../theme/builtInPhotos';
 
 const INFO_LABELS: Record<keyof AmbientPreference['info'], string> = {
   weather: 'Weather',
@@ -183,6 +184,9 @@ export default function AmbientSettings({
           >
             <AmbientBackdrop preference={ambient} selectedPhotos={ambientPhotos} />
           </View>
+          {ambient.photoSource === 'gallery' && BUILT_IN_PHOTOS.map(({credit}) => (
+            <Text key={credit} style={[styles.credit, {color: theme.colors.textSecondary}]}>{credit}</Text>
+          ))}
           <Choice
             label='Preview ambient mode'
             disabled={!ready}
@@ -340,6 +344,7 @@ const styles = StyleSheet.create({
   choiceLabel: { fontSize: 16, fontWeight: '600' },
   backdropOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 20 },
   previewColumn: { width: 240, maxWidth: '100%', gap: 10 },
+  credit: { fontSize: 12, lineHeight: 16 },
   thumbnail: {
     width: '100%',
     aspectRatio: 16 / 9,
