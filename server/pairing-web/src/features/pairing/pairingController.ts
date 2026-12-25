@@ -1,13 +1,18 @@
 import type {User} from 'firebase/auth';
 import {requiredElement} from '../../shared/dom';
 import type {StatusWriter} from '../../shared/dom';
-import {googleAuthorizationUrl} from '../../shared/googleAuthorization';
+import {createGoogleServices} from '../services/googleServices';
 
 export function createPairingController(root: HTMLElement, apiUrl: string,
   getUser: () => User | null, showStatus: StatusWriter, params: URLSearchParams) {
   const form = requiredElement<HTMLFormElement>(root, '#pair-form');
   const codeInput = requiredElement<HTMLInputElement>(root, '#pair-code');
   const connectButton = requiredElement<HTMLButtonElement>(root, '#connect-button');
+  const servicesRoot = requiredElement(root, '#pair-services');
+  const connectedNext = requiredElement(root, '#connected-next');
+  // The next step reads after the "TV connected" message.
+  connectedNext.before(servicesRoot);
+  const services = createGoogleServices(servicesRoot, apiUrl, async () => getUser()?.getIdToken() ?? null);
   let busy = false;
   let generation = 0;
   const prefilledCode = (params.get('code') || '').toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, '');
@@ -58,9 +63,15 @@ export function createPairingController(root: HTMLElement, apiUrl: string,
         if (response.status === 429) throw new Error('Too many attempts. Please try again in 15 minutes.');
         throw new Error('Could not start pairing. Please try again.');
       }
-      const body: unknown = await response.json();
       if (operation !== generation) return;
-      window.location.assign(googleAuthorizationUrl(body, 'The server returned an invalid Google sign-in URL.'));
+      busy = false;
+      codeInput.value = '';
+      updateControls();
+      form.hidden = true;
+      showStatus('TV connected. It opens your dashboard in a few seconds.', 'success');
+      servicesRoot.hidden = false;
+      connectedNext.hidden = false;
+      void services.load();
     } catch (error) {
       if (operation === generation) {
         showStatus(error instanceof Error ? error.message : 'Could not start pairing.', 'error');
@@ -73,6 +84,10 @@ export function createPairingController(root: HTMLElement, apiUrl: string,
   function clear() {
     generation++;
     busy = false;
+    form.hidden = false;
+    servicesRoot.hidden = true;
+    connectedNext.hidden = true;
+    services.clear();
     updateControls();
   }
   return {load: updateControls, clear};

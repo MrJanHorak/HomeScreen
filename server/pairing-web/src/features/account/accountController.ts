@@ -11,7 +11,7 @@ const ACTIONS = [
     success: 'Saved photos and Photos access removed. Sign in again to continue.'},
   {selector: '#disconnect-google-button', action: 'disconnectGoogle',
     confirmation: `Disconnect ${ACTIVITY_ENABLED ? 'Calendar, Tasks and activity' : 'Calendar and Tasks'}, and sign out all TVs?`,
-    success: 'Google dashboard access removed. Pair again to reconnect.'},
+    success: 'Google access removed. Sign in again, then reconnect under Calendar & tasks.'},
   {selector: '#revoke-button', action: 'signOutEverywhere',
     confirmation: 'Sign out every TV and browser session for this account?',
     success: 'All sessions revoked. Sign in again to continue.'},
@@ -44,10 +44,12 @@ export function createAccountController(root: HTMLElement, apiUrl: string,
   async function loadConnections() {
     const operation = generation;
     try {
-      const result = await request<{connections: {dashboardGoogle: boolean; mealSheet: boolean; photos: boolean}}>('accountSecurity');
+      const result = await request<{connections: {calendar: boolean; tasks: boolean; activity?: boolean; mealSheet: boolean; photos: boolean}}>('accountSecurity');
       if (operation !== generation) return;
       const entries = [
-        [ACTIVITY_ENABLED ? 'Calendar, Tasks & activity' : 'Calendar & Tasks', result.connections.dashboardGoogle],
+        ['Google Calendar', result.connections.calendar],
+        ['Google Tasks', result.connections.tasks],
+        ...(ACTIVITY_ENABLED ? [['Google Fit', Boolean(result.connections.activity)] as const] : []),
         ['Google Sheets', result.connections.mealSheet],
         ['Google Photos', result.connections.photos],
       ] as const;

@@ -14,6 +14,7 @@ import './styles/style.css';
 import {mountPollParticipant} from './features/polls/PollParticipant';
 import {createPollManager} from './features/polls/PollManager';
 import {createCalendarLinks} from './features/calendars/calendarLinks';
+import {createGoogleServices} from './features/services/googleServices';
 import {createPeopleManager} from './features/people/PeopleManager';
 import './styles/companion.css';
 
@@ -65,7 +66,11 @@ if (!config.apiKey || !config.authDomain || !config.projectId || !config.appId |
       case 'account': return createAccountController(app, apiUrl, getUser, signOutAccount, showStatus);
       case 'dashboard': return createAppearanceEditor(requiredElement(app, '#appearance-editor'), apiUrl, getToken);
       case 'settings': return createWeatherEditor(requiredElement(app, '#weather-editor'), apiUrl, getToken);
-      case 'calendars': return createCalendarLinks(requiredElement(app, '#calendar-links'), apiUrl, getToken);
+      case 'calendars': {
+        const parts = [createGoogleServices(requiredElement(app, '#google-services'), apiUrl, getToken, params),
+          createCalendarLinks(requiredElement(app, '#calendar-links'), apiUrl, getToken)];
+        return {load: async () => {await Promise.all(parts.map((part) => part.load()));}, clear: () => parts.forEach((part) => part.clear())};
+      }
       case 'polls': return createPollManager(requiredElement(app, '#poll-manager'), apiUrl, getToken);
       case 'people': return createPeopleManager(requiredElement(app, '#people-manager'), apiUrl, getToken, params);
     }
@@ -131,11 +136,6 @@ if (!config.apiKey || !config.authDomain || !config.projectId || !config.appId |
   if (result === 'health_test_connected') showStatus('Google Health test connection saved. Your dashboard still uses Google Fit.', 'success');
   if (result === 'health_test_denied') showStatus('Google Health test access was cancelled.', 'error');
   if (result === 'health_test_error') showStatus('Google Health could not be connected. Check your account and permissions, then try again.', 'error');
-  if (result === 'connected') {
-    showStatus('TV connected. You can return to your TV now.', 'success');
-    requiredElement(app, '#connected-next').hidden = false;
-  }
-  if (result === 'denied') showStatus('Google access was not approved. You can try again.', 'error');
   if (result === 'expired') showStatus('The TV code expired. Request a new one on your TV.', 'error');
   if (result === 'error') showStatus('Pairing could not finish. Please request a new TV code.', 'error');
   if (result) window.history.replaceState({}, '', window.location.pathname);
