@@ -1,3 +1,4 @@
+import {ACTIVITY_ENABLED} from '../../shared/features';
 import {createApiClient} from '../../shared/apiClient';
 import type {SavedLocation, UserPreferences} from '../../../../../shared/src/types';
 
@@ -15,7 +16,7 @@ export function createWeatherEditor(root: HTMLElement, apiUrl: string, getToken:
       </div><p id="weather-help" class="field-hint">Include a state or country to distinguish cities with the same name.</p>
       <button class="button button-secondary" type="submit">Add city</button></form>
       <details class="help-panel"><summary>Active city or default city?</summary><p>The active city is displayed now. The default city supplies the dashboard’s main weather data. Choose “Make default” to use a city for both. Keep at least one saved city; you can save up to 20.</p></details>
-      <details class="help-panel"><summary>Activity goals</summary><div class="settings-fields">
+      <details class="help-panel" ${ACTIVITY_ENABLED ? '' : 'hidden'}><summary>Activity goals</summary><div class="settings-fields">
         <div><label class="field-label" for="step-goal">DAILY STEPS</label><input id="step-goal" type="number" min="1" max="100000" step="1" required /></div>
         <div><label class="field-label" for="distance-goal">DAILY DISTANCE (KM)</label><input id="distance-goal" type="number" min="0.1" max="1000" step="0.1" required /></div>
       </div><p class="field-hint">These goals set the progress targets on the activity card.</p></details>

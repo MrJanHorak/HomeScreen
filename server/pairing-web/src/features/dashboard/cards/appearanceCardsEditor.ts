@@ -1,3 +1,4 @@
+import {ACTIVITY_ENABLED} from '../../../shared/features';
 import {CARD_LABELS} from '../appearanceModel';
 import type {Card, CardId} from '../appearanceModel';
 import {requiredElement} from '../../../shared/dom';
@@ -95,7 +96,9 @@ export function createAppearanceCardsEditor(list: HTMLElement, actions: CardActi
 
   function render(cards: Card[], gridMode: boolean, busy: boolean) {
     clear();
-    cards.forEach((card, index) => list.append(cardRow(card, index, cards, gridMode, busy)));
+    cards.forEach((card, index) => {
+      if (ACTIVITY_ENABLED || card.id !== 'activity') list.append(cardRow(card, index, cards, gridMode, busy));
+    });
   }
 
   return {render, clear};

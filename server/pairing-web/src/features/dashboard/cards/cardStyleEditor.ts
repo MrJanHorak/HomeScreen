@@ -1,3 +1,4 @@
+import {ACTIVITY_ENABLED} from '../../../shared/features';
 import { DASHBOARD_CARD_IDS } from '../../../../../functions/src/utils/dashboardLayout';
 import type { DashboardCardId } from '../../../../../functions/src/utils/dashboardLayout';
 import type { CardStyle, CardStyles } from '../../../../../functions/src/utils/cardStyle';
@@ -7,6 +8,7 @@ export function createCardStyleEditor(root: HTMLElement, onChange: (id: Dashboar
   function render(styles: CardStyles, busy: boolean, defaultColor: string) {
     root.replaceChildren();
     for (const id of DASHBOARD_CARD_IDS) {
+      if (!ACTIVITY_ENABLED && id === 'activity') continue;
       const custom = styles[id];
       const row = document.createElement('fieldset'); row.className = 'card-surface-controls'; row.disabled = busy;
       const legend = document.createElement('legend'); legend.textContent = labels[id];
