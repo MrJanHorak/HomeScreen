@@ -1,3 +1,4 @@
+import {storedGoogleService} from "./utils/googleServices";
 import {onRequest, Request} from "firebase-functions/v2/https";
 import type {Response} from "express";
 import {authenticatedIdentity} from "./utils/requestAuth";
@@ -43,7 +44,7 @@ export async function handleGoogleHealthComparison(req: Request, res: Response):
     const userRef = db.collection("users").doc(uid);
     const healthRef = userRef.collection("activity").doc("googleHealth");
     const [user, healthConnection] = await Promise.all([userRef.get(), healthRef.get()]);
-    const google = user.data()?.google;
+    const google = storedGoogleService(user.data(), "activity");
     const revision = healthConnection.data()?.revision;
     if (!google?.refreshToken) {
       res.status(200).json({status: "fit_not_connected"}); return;
@@ -65,7 +66,7 @@ export async function handleGoogleHealthComparison(req: Request, res: Response):
       await assertAuthorizationVersion(tx, uid, version);
       const currentUser = await tx.get(userRef);
       const currentHealth = await tx.get(healthRef);
-      if (currentUser.data()?.google?.refreshToken !== google.refreshToken || currentHealth.data()?.revision !== revision) {
+      if (storedGoogleService(currentUser.data(), "activity")?.refreshToken !== google.refreshToken || currentHealth.data()?.revision !== revision) {
         throw new Error("Activity connection changed");
       }
     });

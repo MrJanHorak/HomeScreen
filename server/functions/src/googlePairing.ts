@@ -6,29 +6,28 @@ import type {Response} from "express";
 import {Timestamp} from "firebase-admin/firestore";
 import {
   auth,
-  authorizeDeviceWithGoogleTokens,
+  authorizeDevice,
   db,
   getDeviceCode,
   getAuthorizationVersion,
+  invalidatePendingAuthorizations,
   recordUserQuota,
   recordPairingAttempt,
+  removeGoogleService,
+  saveGoogleService,
   saveMealSheetTokens,
   savePhotosTokens,
 } from "./utils/db";
 import {authenticatedIdentity} from "./utils/requestAuth";
+import type {RequestIdentity} from "./utils/requestAuth";
+import {availableGoogleServices, coversService, googleServiceScopes, storedGoogleService, validGoogleService} from "./utils/googleServices";
+import type {GoogleService} from "./utils/googleServices";
 import {logSafeError} from "./utils/safeLog";
 import {activityEnabled} from "./utils/features";
 import {ACTIVITY_SCOPES, activityProfile, invitationHash, validInvitation} from "./utils/people";
 import {readActivityInvitation, saveActivityConsent} from "./services/activitySharing";
 
 const STATE_LIFETIME_MS = 10 * 60 * 1000;
-/** Google's restricted activity permissions are requested only while Activity is switched on. */
-export function pairingScopes(): string[] {
-  return ["openid", "email",
-    "https://www.googleapis.com/auth/calendar.readonly",
-    "https://www.googleapis.com/auth/tasks",
-    ...(activityEnabled() ? ACTIVITY_SCOPES : [])];
-}
 const PHOTOS_SCOPE = "https://www.googleapis.com/auth/photospicker.mediaitems.readonly";
 const MEALS_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly";
 
@@ -36,8 +35,8 @@ interface OAuthState {
   userId: string;
   authorizationVersion: number;
   authTimeSeconds: number;
-  deviceCode?: string;
-  kind?: "device" | "photos" | "meals" | "activity";
+  kind: "photos" | "meals" | "activity" | "service";
+  service?: GoogleService;
   inviteHash?: string;
   activityProfile?: {name: string; stepGoal: number; distanceGoal: number};
   codeVerifier: string;
@@ -55,14 +54,36 @@ function hash(value: string): string {
   return crypto.createHash("sha256").update(value).digest("hex");
 }
 
-function pairingRedirect(result: "connected" | "denied" | "expired" | "error" |
+function pairingRedirect(result: "expired" | "error" |
   "meals_connected" | "meals_denied" | "meals_error" |
-  "activity_connected" | "activity_denied" | "activity_error"): string {
+  "activity_connected" | "activity_denied" | "activity_error" |
+  "service_connected" | "service_denied" | "service_error", service?: GoogleService): string {
   const url = new URL(requiredSetting("PAIRING_URL"));
   if (result.startsWith("meals_")) url.pathname = "/meals";
   if (result.startsWith("activity_")) url.pathname = "/people";
+  if (result.startsWith("service_")) url.pathname = "/calendars";
+  if (service) url.searchParams.set("service", service);
   url.searchParams.set("result", result);
   return url.toString();
+}
+
+/** Start one Google permission screen, bound to this signed-in session and usable once within ten minutes. */
+async function consentUrl(identity: RequestIdentity, scopes: readonly string[],
+  details: Pick<OAuthState, "kind" | "service" | "activityProfile" | "inviteHash">): Promise<string> {
+  const state = crypto.randomBytes(32).toString("base64url");
+  const codeVerifier = crypto.randomBytes(48).toString("base64url");
+  const record: OAuthState = {...details, userId: identity.userId, codeVerifier,
+    authTimeSeconds: identity.authTimeSeconds || 0,
+    authorizationVersion: await getAuthorizationVersion(identity.userId),
+    expiresAt: Date.now() + STATE_LIFETIME_MS};
+  await db.collection("oauth_states").doc(hash(state)).create({...record,
+    deleteAt: Timestamp.fromMillis(record.expiresAt + 60 * 60 * 1000)});
+  const client = new google.auth.OAuth2(requiredSetting("GOOGLE_CLIENT_ID"), undefined, requiredSetting("GOOGLE_REDIRECT_URI"));
+  return client.generateAuthUrl({
+    access_type: "offline", prompt: "consent", scope: ["openid", "email", ...scopes], state,
+    code_challenge_method: CodeChallengeMethod.S256,
+    code_challenge: crypto.createHash("sha256").update(codeVerifier).digest("base64url"),
+  });
 }
 
 export async function consumeState(state: string): Promise<OAuthState | null> {
@@ -77,7 +98,7 @@ export async function consumeState(state: string): Promise<OAuthState | null> {
 }
 
 export const beginGoogleLinkHandler = onRequest(
-  {cors: true, maxInstances: 10},
+  {cors: true, maxInstances: 10, secrets: ["TOKEN_ENCRYPTION_KEY"]},
   handleBeginGoogleLink
 );
 
@@ -113,27 +134,18 @@ export async function handleBeginGoogleActivity(req: Request, res: Response): Pr
     if (!await recordUserQuota(identity.userId, "activity_consent", 10, STATE_LIFETIME_MS)) {
       res.status(429).json({error: "Please wait before starting activity consent again."}); return;
     }
-    const state = crypto.randomBytes(32).toString("base64url");
-    const codeVerifier = crypto.randomBytes(48).toString("base64url");
-    const record: OAuthState = {kind: "activity", userId: identity.userId,
-      authTimeSeconds: identity.authTimeSeconds || 0,
-      authorizationVersion: await getAuthorizationVersion(identity.userId),
-      activityProfile: profile, ...(inviteHash ? {inviteHash} : {}), codeVerifier,
-      expiresAt: Date.now() + STATE_LIFETIME_MS};
-    await db.collection("oauth_states").doc(hash(state)).create({...record,
-      deleteAt: Timestamp.fromMillis(record.expiresAt + 60 * 60 * 1000)});
-    const oauthClient = new google.auth.OAuth2(requiredSetting("GOOGLE_CLIENT_ID"), undefined, requiredSetting("GOOGLE_REDIRECT_URI"));
-    res.status(200).json({authorizationUrl: oauthClient.generateAuthUrl({
-      access_type: "offline", prompt: "consent", scope: ["openid", "email", ...ACTIVITY_SCOPES],
-      state, code_challenge_method: CodeChallengeMethod.S256,
-      code_challenge: crypto.createHash("sha256").update(codeVerifier).digest("base64url"),
-    })});
+    res.status(200).json({authorizationUrl: await consentUrl(identity, ACTIVITY_SCOPES,
+      {kind: "activity", activityProfile: profile, ...(inviteHash && {inviteHash})})});
   } catch (error) {
     logSafeError("Could not start activity consent", error);
     res.status(400).json({error: "Activity connection could not start. Check the invitation or try again."});
   }
 }
 
+/**
+ * Link a TV to the person who is already signed in. No Google permission is involved: Calendar, Tasks
+ * and the rest are each asked for when someone adds them.
+ */
 export async function handleBeginGoogleLink(req: Request, res: Response): Promise<void> {
   res.set("Cache-Control", "no-store");
   if (req.method === "OPTIONS") {
@@ -171,151 +183,89 @@ export async function handleBeginGoogleLink(req: Request, res: Response): Promis
       return;
     }
 
-    const state = crypto.randomBytes(32).toString("base64url");
-    const codeVerifier = crypto.randomBytes(48).toString("base64url");
-    const codeChallenge = crypto.createHash("sha256")
-      .update(codeVerifier).digest("base64url");
-    const stateRecord: OAuthState = {
-      userId,
-      authTimeSeconds: identity.authTimeSeconds || 0,
-      authorizationVersion: await getAuthorizationVersion(userId),
-      deviceCode,
-      kind: "device",
-      codeVerifier,
-      expiresAt: Date.now() + STATE_LIFETIME_MS,
-    };
-    await db.collection("oauth_states").doc(hash(state)).create({
-      ...stateRecord, deleteAt: Timestamp.fromMillis(stateRecord.expiresAt + 60 * 60 * 1000),
-    });
-
-    const oauthClient = new google.auth.OAuth2(
-      requiredSetting("GOOGLE_CLIENT_ID"),
-      undefined,
-      requiredSetting("GOOGLE_REDIRECT_URI")
-    );
-    const authorizationUrl = oauthClient.generateAuthUrl({
-      access_type: "offline",
-      prompt: "consent",
-      scope: pairingScopes(),
-      state,
-      code_challenge_method: CodeChallengeMethod.S256,
-      code_challenge: codeChallenge,
-    });
-
-    res.status(200).json({authorizationUrl});
+    const deviceId = crypto.randomBytes(16).toString("hex");
+    const authorizationVersion = await getAuthorizationVersion(userId);
+    const customToken = await auth.createCustomToken(userId, {dashboardDeviceId: deviceId});
+    if (!await authorizeDevice(deviceCode, userId, customToken, deviceId, authorizationVersion, identity.authTimeSeconds || 0)) {
+      res.status(410).json({error: "TV code expired or already used"});
+      return;
+    }
+    res.status(200).json({connected: true});
   } catch (error) {
-    logSafeError("Could not begin Google pairing", error);
+    logSafeError("Could not pair a TV", error);
     res.status(500).json({error: "Internal server error"});
   }
 }
 
-/** Incremental Photos consent for an already paired account. */
-export const beginGooglePhotosHandler = onRequest(
-  {cors: true, maxInstances: 10},
-  async (req, res) => {
+/** Photos and the meal Sheet ask for their own permission, from the companion site or a paired TV. */
+function optionalConsent(kind: "photos" | "meals", scope: string, name: string) {
+  return onRequest({cors: true, maxInstances: 10}, async (req, res) => {
     res.set("Cache-Control", "no-store");
     if (req.method === "OPTIONS") {
-      res.status(204).send("");
-      return;
+      res.status(204).send(""); return;
     }
     if (req.method !== "POST") {
-      res.status(405).json({error: "Method not allowed"});
-      return;
+      res.status(405).json({error: "Method not allowed"}); return;
     }
     const identity = await authenticatedIdentity(req);
     if (!identity) {
-      res.status(401).json({error: "Valid Firebase ID token required"});
-      return;
+      res.status(401).json({error: "Valid Firebase ID token required"}); return;
     }
-    const userId = identity.userId;
     try {
-      if (!await recordUserQuota(userId, "photos_consent", 10, STATE_LIFETIME_MS)) {
+      if (!await recordUserQuota(identity.userId, `${kind}_consent`, 10, STATE_LIFETIME_MS)) {
         res.status(429).json({error: "Please wait before starting Google consent again"}); return;
       }
-      const state = crypto.randomBytes(32).toString("base64url");
-      const codeVerifier = crypto.randomBytes(48).toString("base64url");
-      const codeChallenge = crypto.createHash("sha256")
-        .update(codeVerifier).digest("base64url");
-      await db.collection("oauth_states").doc(hash(state)).create({
-        userId, kind: "photos", codeVerifier,
-        authTimeSeconds: identity.authTimeSeconds || 0,
-        authorizationVersion: await getAuthorizationVersion(userId),
-        expiresAt: Date.now() + STATE_LIFETIME_MS,
-        deleteAt: Timestamp.fromMillis(Date.now() + STATE_LIFETIME_MS + 60 * 60 * 1000),
-      } satisfies OAuthState);
-      const oauthClient = new google.auth.OAuth2(
-        requiredSetting("GOOGLE_CLIENT_ID"), undefined,
-        requiredSetting("GOOGLE_REDIRECT_URI")
-      );
-      const authorizationUrl = oauthClient.generateAuthUrl({
-        access_type: "offline",
-        prompt: "consent",
-        scope: ["openid", "email", PHOTOS_SCOPE],
-        state,
-        code_challenge_method: CodeChallengeMethod.S256,
-        code_challenge: codeChallenge,
-      });
-      res.status(200).json({authorizationUrl});
+      res.status(200).json({authorizationUrl: await consentUrl(identity, [scope], {kind})});
     } catch (error) {
-      logSafeError("Could not start Photos consent", error);
-      res.status(500).json({error: "Could not start Google Photos connection"});
+      logSafeError(`Could not start ${name} consent`, error);
+      res.status(500).json({error: `Could not start ${name} connection`});
     }
-  }
-);
+  });
+}
+export const beginGooglePhotosHandler = optionalConsent("photos", PHOTOS_SCOPE, "Google Photos");
+export const beginGoogleMealsHandler = optionalConsent("meals", MEALS_SCOPE, "meal Sheet");
 
-/** Ask for meal Sheet access only when a signed-in person enables meals. */
-export const beginGoogleMealsHandler = onRequest(
-  {cors: true, maxInstances: 10},
-  async (req, res) => {
-    res.set("Cache-Control", "no-store");
-    if (req.method === "OPTIONS") {
-      res.status(204).send("");
-      return;
-    }
-    if (req.method !== "POST") {
-      res.status(405).json({error: "Method not allowed"});
-      return;
-    }
-    const identity = await authenticatedIdentity(req);
-    if (!identity) {
-      res.status(401).json({error: "Valid Firebase ID token required"});
-      return;
-    }
-    const userId = identity.userId;
-    try {
-      if (!await recordUserQuota(userId, "meals_consent", 10, STATE_LIFETIME_MS)) {
+/** The owner connects and disconnects Google Calendar and Tasks one at a time. */
+export const googleServicesHandler = onRequest({cors: true, maxInstances: 5}, handleGoogleServices);
+export async function handleGoogleServices(req: Request, res: Response): Promise<void> {
+  res.set("Cache-Control", "private, no-store");
+  if (req.method === "OPTIONS") {
+    res.status(204).send(""); return;
+  }
+  if (req.method !== "GET" && req.method !== "POST") {
+    res.status(405).json({error: "Method not allowed"}); return;
+  }
+  const identity = await authenticatedIdentity(req);
+  if (!identity) {
+    res.status(401).json({error: "Valid Firebase ID token required"}); return;
+  }
+  if (!identity.owner) {
+    res.status(403).json({error: "Sign in with Google on the companion site to manage connections"}); return;
+  }
+  const {action, service} = req.body || {};
+  if (req.method === "POST" && (!validGoogleService(service) || !["connect", "disconnect"].includes(action))) {
+    res.status(400).json({error: "Choose a service to connect or disconnect."}); return;
+  }
+  try {
+    if (action === "connect" && req.method === "POST") {
+      if (!await recordUserQuota(identity.userId, "service_consent", 10, STATE_LIFETIME_MS)) {
         res.status(429).json({error: "Please wait before starting Google consent again"}); return;
       }
-      const state = crypto.randomBytes(32).toString("base64url");
-      const codeVerifier = crypto.randomBytes(48).toString("base64url");
-      const codeChallenge = crypto.createHash("sha256")
-        .update(codeVerifier).digest("base64url");
-      await db.collection("oauth_states").doc(hash(state)).create({
-        userId, kind: "meals", codeVerifier,
-        authTimeSeconds: identity.authTimeSeconds || 0,
-        authorizationVersion: await getAuthorizationVersion(userId),
-        expiresAt: Date.now() + STATE_LIFETIME_MS,
-        deleteAt: Timestamp.fromMillis(Date.now() + STATE_LIFETIME_MS + 60 * 60 * 1000),
-      } satisfies OAuthState);
-      const oauthClient = new google.auth.OAuth2(
-        requiredSetting("GOOGLE_CLIENT_ID"), undefined,
-        requiredSetting("GOOGLE_REDIRECT_URI")
-      );
-      const authorizationUrl = oauthClient.generateAuthUrl({
-        access_type: "offline",
-        prompt: "consent",
-        scope: ["openid", "email", MEALS_SCOPE],
-        state,
-        code_challenge_method: CodeChallengeMethod.S256,
-        code_challenge: codeChallenge,
-      });
-      res.status(200).json({authorizationUrl});
-    } catch (error) {
-      logSafeError("Could not start meal Sheet consent", error);
-      res.status(500).json({error: "Could not start meal Sheet connection"});
+      res.status(200).json({authorizationUrl: await consentUrl(identity, googleServiceScopes(service), {kind: "service", service})});
+      return;
     }
+    if (req.method === "POST") {
+      // A permission screen left open elsewhere must not reconnect it afterwards.
+      await invalidatePendingAuthorizations(identity.userId);
+      await removeGoogleService(identity.userId, service);
+    }
+    const user = (await db.collection("users").doc(identity.userId).get()).data();
+    res.status(200).json({services: Object.fromEntries(availableGoogleServices().map((name) => [name, Boolean(storedGoogleService(user, name))]))});
+  } catch (error) {
+    logSafeError("Could not update a Google service", error);
+    res.status(500).json({error: "Could not update this connection. Try again."});
   }
-);
+}
 
 function photosResult(res: Response, message: string): void {
   const url = process.env.PAIRING_URL ? new URL("/dashboard", process.env.PAIRING_URL).toString() : "";
@@ -333,7 +283,8 @@ export const googleOAuthCallbackHandler = onRequest(
     res.set("Referrer-Policy", "no-referrer");
     res.set("X-Content-Type-Options", "nosniff");
     res.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
-    let flow: OAuthState["kind"] = "device";
+    let flow: OAuthState["kind"] | undefined;
+    let service: GoogleService | undefined;
     if (req.method !== "GET") {
       res.status(405).send("Method not allowed");
       return;
@@ -351,6 +302,7 @@ export const googleOAuthCallbackHandler = onRequest(
         return;
       }
       flow = record.kind;
+      service = record.service;
       if (!Number.isSafeInteger(record.authTimeSeconds) || record.authTimeSeconds <= 0) {
         throw new Error("Start a new Google connection from a signed-in session");
       }
@@ -358,7 +310,7 @@ export const googleOAuthCallbackHandler = onRequest(
         if (record.kind === "photos") photosResult(res, "Google Photos access was cancelled.");
         else if (record.kind === "activity") res.redirect(303, pairingRedirect("activity_denied"));
         else if (record.kind === "meals") res.redirect(303, pairingRedirect("meals_denied"));
-        else res.redirect(303, pairingRedirect("denied"));
+        else res.redirect(303, pairingRedirect("service_denied", service));
         return;
       }
       const code = req.query.code;
@@ -366,7 +318,7 @@ export const googleOAuthCallbackHandler = onRequest(
         if (record.kind === "photos") photosResult(res, "Google Photos could not be connected.");
         else if (record.kind === "activity") res.redirect(303, pairingRedirect("activity_error"));
         else if (record.kind === "meals") res.redirect(303, pairingRedirect("meals_error"));
-        else res.redirect(303, pairingRedirect("error"));
+        else res.redirect(303, pairingRedirect("service_error", service));
         return;
       }
 
@@ -431,30 +383,24 @@ export const googleOAuthCallbackHandler = onRequest(
         return;
       }
 
-      if (!record.deviceCode) throw new Error("Missing TV pairing code");
-
-      const deviceId = crypto.randomBytes(16).toString("hex");
-      const customToken = await auth.createCustomToken(record.userId, {dashboardDeviceId: deviceId});
-      const paired = await authorizeDeviceWithGoogleTokens(
-        record.deviceCode,
-        record.userId,
-        customToken,
-        {
-          accessToken: tokens.access_token,
-          refreshToken: tokens.refresh_token,
-          expiryDate: tokens.expiry_date ?? undefined,
-          scope: tokens.scope,
-        },
-        deviceId,
-        record.authorizationVersion,
-        record.authTimeSeconds
-      );
-      res.redirect(303, pairingRedirect(paired ? "connected" : "expired"));
+      if (!service || !validGoogleService(service)) throw new Error("Unknown Google service");
+      // Google lets people leave a box unticked; say so instead of showing an empty card later.
+      if (!coversService(tokens.scope, service)) {
+        res.redirect(303, pairingRedirect("service_denied", service)); return;
+      }
+      await saveGoogleService(record.userId, service, {
+        accessToken: tokens.access_token,
+        refreshToken: tokens.refresh_token,
+        expiryDate: tokens.expiry_date ?? undefined,
+        scope: tokens.scope,
+      }, record.authorizationVersion, record.authTimeSeconds);
+      res.redirect(303, pairingRedirect("service_connected", service));
     } catch (error) {
-      logSafeError("Could not finish Google pairing", error);
+      logSafeError("Could not finish Google connection", error);
       if (flow === "photos") photosResult(res, "Google Photos could not be connected. Please try again.");
       else if (flow === "activity") res.redirect(303, pairingRedirect("activity_error"));
       else if (flow === "meals") res.redirect(303, pairingRedirect("meals_error"));
+      else if (flow === "service") res.redirect(303, pairingRedirect("service_error", service));
       else res.redirect(303, pairingRedirect("error"));
     }
   }

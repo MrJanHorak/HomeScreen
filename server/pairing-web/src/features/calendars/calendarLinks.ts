@@ -17,7 +17,7 @@ export function createCalendarLinks(root: HTMLElement, apiUrl: string, getToken:
   let generation = 0;
   let busy = false;
   root.innerHTML = `<h2>Calendars by link</h2>
-    <p class="meal-copy">Show a school, sports, Apple, Outlook or other shared calendar beside your Google Calendar. No extra Google permission is needed.</p>
+    <p class="meal-copy">Show a school, sports, Apple, Outlook or other shared calendar. No Google permission is needed.</p>
     <div class="calendar-content" hidden>
       <div class="location-list calendar-list" aria-label="Your calendar links"></div>
       <form class="calendar-form"><div class="settings-fields">
@@ -110,7 +110,7 @@ export function createCalendarLinks(root: HTMLElement, apiUrl: string, getToken:
     generation++;
     busy = false;
     await run('Loading calendars…', () => request<CalendarList>('calendarLinks'), ({calendars: loaded}) =>
-      loaded.length ? 'Changes reach running TVs within a few minutes.' : 'No calendar links yet. Add one below.');
+      loaded.length ? 'Changes reach running TVs within a few minutes.' : 'No calendar links yet.');
   }
 
   form.addEventListener('submit', (event) => {

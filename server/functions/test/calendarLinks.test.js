@@ -150,7 +150,7 @@ test('an event Google already returned is not repeated, but other dates of it ar
 });
 test('one broken link never holds back Google events, and links alone count as a connected calendar', async (t) => {
   const {fetchUserDashboard} = require('../lib/services/dashboardSummary');
-  const stored = {google: {refreshToken: 'x'}, calendarLinks: [{id: 'a', name: 'School', color: '#33b679', url: SECRET}]};
+  const stored = {google: {calendar: {refreshToken: 'x'}}, calendarLinks: [{id: 'a', name: 'School', color: '#33b679', url: SECRET}]};
   t.mock.method(database, 'getStoredUserTokens', async () => stored);
   t.mock.method(require('../lib/services/googleTasks'), 'fetchActiveTasks', async () => []);
   t.mock.method(require('../lib/services/weatherService'), 'fetchLocalWeather', async () => ({temp: '70°', condition: 'Clear'}));
@@ -158,7 +158,7 @@ test('one broken link never holds back Google events, and links alone count as a
   const read = t.mock.method(google, 'fetchCalendarEvents', async () => ({today: [], upcoming: []}));
   const linked = t.mock.method(links, 'fetchLinkedCalendars', async () => {throw new Error('offline');});
   assert.equal((await fetchUserDashboard('owner', NEW_YORK)).sources.calendar.status, 'ok');
-  assert.deepEqual(read.mock.calls[0].arguments, [stored.google, [], NEW_YORK]);
+  assert.deepEqual(read.mock.calls[0].arguments, [stored.google.calendar, [], NEW_YORK]);
   stored.google = {};
   assert.equal((await fetchUserDashboard('owner', NEW_YORK)).sources.calendar.status, 'unavailable');
   linked.mock.mockImplementation(async () => []);

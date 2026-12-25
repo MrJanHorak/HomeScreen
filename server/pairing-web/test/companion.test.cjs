@@ -11,7 +11,7 @@ const appearance = {layout:'balanced',palette:'night',customAccent:'#38BDF8',bac
   cards:['weather','schedule','activity','media','meal','todo'].map((id) => ({id,visible:true,size:'standard'})),grid:null,cardStyles:{}};
 async function setup(t, {signedOut = false} = {}) {
   const context = await browser.newContext({viewport:{width:390,height:844}}); t.after(() => context.close());
-  const state = {calendars:[],preferences:{savedLocations:[{id:'ny',name:'New York',query:'New York, US',isDefault:true}],activeLocationId:'ny',stepGoal:10000,distanceGoal:8},revision:1,
+  const state = {calendars:[],services:{calendar:false,tasks:false,activity:false},preferences:{savedLocations:[{id:'ny',name:'New York',query:'New York, US',isDefault:true}],activeLocationId:'ny',stepGoal:10000,distanceGoal:8},revision:1,
     appearance:structuredClone(appearance), appearanceRevision:1, library:{updatedAtMs:0,designs:[],draft:null}, apps:{apps:[{packageName:'tv.one',label:'One'},{packageName:'tv.two',label:'Two'}],preferences:{visible:false,packages:[]},updatedAtMs:1}, photoPurpose:null, selected:false, writes:[]};
   await context.route('**/*', (route) => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   await context.route('**/firebase_app.js*', (route) => route.fulfill({contentType:'application/javascript',body:'export class FirebaseError extends Error {}; export const initializeApp = () => ({});'}));
@@ -48,14 +48,18 @@ async function setup(t, {signedOut = false} = {}) {
     } else if (endpoint === 'accountSecurity') {
       if (body) state.writes.push(body);
       status=state.accountStatus || 200;
-      result=status === 200 ? {connections:{dashboardGoogle:true,mealSheet:true,photos:true}} : {error:'Account action unavailable.'};
+      result=status === 200 ? {connections:{calendar:true,tasks:false,mealSheet:true,photos:true}} : {error:'Account action unavailable.'};
     } else if (endpoint === 'mealSheetConfig') {
       if (body) state.writes.push(body);
       if (request.method() === 'DELETE') state.mealRemoved=true;
       result={authorized:true,spreadsheetTitle:'Weekly dinners',mealCount:7};
     } else if (endpoint === 'beginGoogleLink') {
       state.writes.push(body); status=state.pairStatus || 200;
-      result={authorizationUrl:state.authorizationUrl || 'https://accounts.google.com/mock-consent'};
+      result={connected:true};
+    } else if (endpoint === 'googleServices') {
+      if (body) state.writes.push(body);
+      if (body?.action === 'connect') result={authorizationUrl:state.authorizationUrl || 'https://accounts.google.com/mock-consent'};
+      else {if (body?.action === 'disconnect') state.services[body.service]=false; result={services:state.services};}
     } else if (endpoint === 'beginGoogleMeals') result={authorizationUrl:state.authorizationUrl || 'https://accounts.google.com/mock-consent'};
     else if (endpoint === 'calendarLinks') {
       const colors = ['#33b679','#f6bf26','#8e24aa'];
@@ -130,7 +134,7 @@ test('every companion page reflows at phone, tablet and laptop widths', async (t
   }
 });
 
-test('pairing preserves QR codes, validates input, reports expiry and trusts only Google redirects', async (t) => {
+test('pairing preserves QR codes, validates input, reports expiry and links without a Google permission screen', async (t) => {
   const {page,state} = await setup(t);
   await page.goto(`${baseUrl}/pair?code=a7k9w2`);
   assert.equal(await page.locator('#pair-code').inputValue(), 'A7K9W2');
@@ -144,13 +148,39 @@ test('pairing preserves QR codes, validates input, reports expiry and trusts onl
   await page.getByText('That code is invalid or expired. Request a new code on your TV.', {exact:true}).waitFor();
   assert.deepEqual(state.writes.at(-1), {code:'A7K9W2'});
   state.pairStatus=200;
-  state.authorizationUrl='https://example.com/steal';
   await page.getByRole('button', {name:'Connect TV'}).click();
-  await page.getByText('The server returned an invalid Google sign-in URL.', {exact:true}).waitFor();
-  assert.equal(new URL(page.url()).pathname, '/pair');
-  state.authorizationUrl='https://accounts.google.com/mock-consent';
-  await page.getByRole('button', {name:'Connect TV'}).click();
+  await page.getByText('TV connected. It opens your dashboard in a few seconds.', {exact:true}).waitFor();
+  assert.equal(new URL(page.url()).pathname, '/pair'); assert.equal(await page.locator('#pair-form').isHidden(), true);
+  assert.equal(await page.getByText('Design your dashboard from this device →').isVisible(), true);
+  await page.getByRole('button', {name:'Connect Google Tasks'}).waitFor();
+  if (process.env.COMPANION_SCREENSHOTS) await page.screenshot({path:path.join(process.env.COMPANION_SCREENSHOTS,'paired-390.png'),fullPage:true});
+  await page.getByRole('button', {name:'Connect Google Calendar',exact:true}).click();
   await page.waitForURL('https://accounts.google.com/mock-consent');
+  assert.deepEqual(state.writes.at(-1), {action:'connect',service:'calendar'});
+});
+
+test('Google Calendar and Tasks connect one at a time, explain a refusal and disconnect separately', async (t) => {
+  const {page,state} = await setup(t); state.services.calendar=true;
+  const status = page.locator('#google-services .status');
+  await page.goto(`${baseUrl}/calendars?service=calendar&result=service_connected`);
+  await page.getByText('Google Calendar is connected. It appears on your TVs within a few minutes.', {exact:true}).waitFor();
+  assert.equal(new URL(page.url()).search, '');
+  if (process.env.COMPANION_SCREENSHOTS) for (const width of [390,1440]) {await page.setViewportSize({width,height:1000}); await page.screenshot({path:path.join(process.env.COMPANION_SCREENSHOTS,`services-${width}.png`),fullPage:true});}
+  state.authorizationUrl='https://example.com/steal';
+  await page.getByRole('button', {name:'Connect Google Tasks'}).click();
+  await page.getByText('The server returned an invalid Google permission URL.', {exact:true}).waitFor();
+  assert.equal(new URL(page.url()).pathname, '/calendars');
+  page.once('dialog', (dialog) => dialog.dismiss()); await page.getByRole('button', {name:'Disconnect Google Calendar'}).click();
+  assert.equal(state.services.calendar, true);
+  page.once('dialog', (dialog) => dialog.accept()); await page.getByRole('button', {name:'Disconnect Google Calendar'}).click();
+  await page.getByRole('button', {name:'Connect Google Calendar',exact:true}).waitFor();
+  assert.equal(await status.textContent(), 'Google Calendar disconnected.');
+  await page.goto(`${baseUrl}/calendars?service=tasks&result=service_denied`);
+  await page.getByText(/Google Tasks was not allowed/).waitFor();
+  await page.goto(`${baseUrl}/calendars?service=<b>x</b>&result=service_connected`);
+  await page.getByRole('button', {name:'Connect Google Tasks'}).waitFor(); assert.equal(await status.textContent(), '');
+  await page.getByRole('button', {name:'Switch account'}).click();
+  await page.waitForFunction(() => !document.querySelector('#google-services .location-row'));
 });
 
 test('meals connect and remove a Sheet without loading unrelated account features', async (t) => {

@@ -8,7 +8,7 @@ The [TV app README](../../HomeScreen/README.md) shows the current dashboard and 
 
 Dashboard → Layout & cards can add multiple independent RSS/Atom feed widgets. Select a preset or custom public HTTPS URL, preview it, choose a title/headline limit and Save to TV. See [Feed widgets](FEEDS.md) for TV selection, caching, release and verification details.
 
-The signed-in companion also has **Polls** (`/polls`) for reusable questions, voting rounds, moderation/results and dashboard widgets, **Calendars** (`/calendars`) for showing calendars published by link, and **People** (`/people`) for consented activity-only sharing from other Google accounts. Participant QR links open a separate `/vote/<token>` page without owner navigation or sign-in requirements. See [Polls](POLLS.md) and [People](PEOPLE.md) for privacy limits, retention, deployment/index/TTL configuration, and real-account smoke tests. These features are implemented in source; their current production rollout is not established by this guide.
+The signed-in companion also has **Polls** (`/polls`) for reusable questions, voting rounds, moderation/results and dashboard widgets, **Calendar & tasks** (`/calendars`) for connecting Google Calendar and Tasks and showing calendars published by link, and **People** (`/people`) for consented activity-only sharing from other Google accounts. Participant QR links open a separate `/vote/<token>` page without owner navigation or sign-in requirements. See [Polls](POLLS.md) and [People](PEOPLE.md) for privacy limits, retention, deployment/index/TTL configuration, and real-account smoke tests. These features are implemented in source; their current production rollout is not established by this guide.
 
 ## Weather, ambient, and favorite apps
 
@@ -123,14 +123,15 @@ Run `npm run test:browser` for the full companion browser suite, including polls
 
 If the browser console reports `invalid_client` and `The provided client secret is invalid` after returning from Google, the failing exchange is Firebase Authentication's Google provider at `https://tv-homescreen-backend.firebaseapp.com/__/auth/handler`. In Firebase Console > Authentication > Sign-in method > Google, make sure its Web SDK client ID and secret are the matching pair from the **same Web application OAuth client** in Google Cloud Console > APIs & Services > Credentials. That client must allow `https://tv-homescreen-backend.firebaseapp.com/__/auth/handler` as an authorized redirect URI. Save the provider settings and retry sign-in. Firebase's [Authentication troubleshooting guide](https://firebase.google.com/docs/auth/faq-and-troubleshooting) also recommends disabling and re-enabling the Google provider when its OAuth client configuration is invalid.
 
-This is separate from `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` used by `googleOAuthCallback` for the later Calendar, Tasks, and activity consent step. Do not put either secret in `pairing-web/.env.local` or the browser bundle. Changing the Firebase Authentication provider does not require rebuilding this site.
+This is separate from `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` used by `googleOAuthCallback` when someone connects Google Calendar, Tasks, Photos or a meal Sheet. Do not put either secret in `pairing-web/.env.local` or the browser bundle. Changing the Firebase Authentication provider does not require rebuilding this site.
 
 ## Pairing flow
 
 1. The TV requests a code and privately keeps a separate poll secret.
 2. The user scans the QR or opens the Hosting domain, signs in with Google, and confirms the displayed code.
-3. Google consent redirects to the Cloud Function callback. The server verifies OAuth state, the Google identity, and the still-pending TV code before storing encrypted access and refresh tokens.
+3. The server checks the signed-in session and the still-pending TV code, then links the TV. No Google permission is requested.
 4. The TV receives a one-time Firebase custom token through its authenticated poll secret and signs in.
+5. The page then offers Google Calendar and Google Tasks. Each opens Google's permission screen for that service only, and both can be connected or disconnected later under **Calendar & tasks** (`/calendars`).
 
 ## Connect a meal Sheet
 

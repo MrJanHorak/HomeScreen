@@ -87,7 +87,7 @@ export default function PairingScreen() {
       {pairing && <Text
         style={[styles.instructions, { color: theme.colors.textSecondary }]}
       >
-        Confirm the code on your phone, then approve Google access.
+        Confirm the code on your phone. Nothing else is shared until you choose it.
       </Text>}
       {pairingError && <Text style={[styles.error, { color: theme.colors.textSecondary }]}>Trying again automatically.</Text>}
       <View style={styles.actions}>

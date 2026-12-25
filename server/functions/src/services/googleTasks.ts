@@ -6,7 +6,7 @@ import {logSafeError} from "../utils/safeLog";
 /**
  * Fetch active (incomplete) tasks from all of the user's Google Tasks lists.
  */
-export async function fetchActiveTasks(tokens: GoogleTokens): Promise<TaskSummary[]> {
+export async function fetchActiveTasks(tokens?: GoogleTokens): Promise<TaskSummary[]> {
   if (!tokens?.accessToken && !tokens?.refreshToken) {
     return [];
   }

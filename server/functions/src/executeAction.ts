@@ -45,7 +45,10 @@ export const executeActionHandler = onRequest(
           if (!await recordUserQuota(userId, "task_action", 60, 10 * 60 * 1000)) {
             res.status(429).json({error: "Too many task actions"}); return;
           }
-          await markTaskCompleted(userTokens.google, taskId, payload?.tasklistId);
+          if (!userTokens.google.tasks) {
+            res.status(409).json({error: "Connect Google Tasks to complete tasks"}); return;
+          }
+          await markTaskCompleted(userTokens.google.tasks, taskId, payload?.tasklistId);
           await invalidateDashboardCache(userId);
           res.status(200).json({ success: true, message: `Task ${taskId} marked as completed` });
           return;

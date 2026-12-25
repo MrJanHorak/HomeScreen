@@ -87,7 +87,8 @@ test('disconnect rejects late Photos, Meals and TV credential commits without wr
   const tokens = {accessToken: 'fixture-access', refreshToken: 'fixture-refresh', scope: 'fixture', expiryDate: 123};
   await assert.rejects(database.savePhotosTokens('owner', tokens, version), /cancelled/);
   await assert.rejects(database.saveMealSheetTokens('owner', tokens, version), /cancelled/);
-  await assert.rejects(database.authorizeDeviceWithGoogleTokens('ABC234', 'owner', 'fixture-custom', tokens, 'a'.repeat(32), version), /cancelled/);
+  await assert.rejects(database.saveGoogleService('owner', 'calendar', tokens, version), /cancelled/);
+  await assert.rejects(database.authorizeDevice('ABC234', 'owner', 'fixture-custom', 'a'.repeat(32), version), /cancelled/);
   assert.deepEqual(f.writes, []);
   assert.equal(f.records.get('device_codes/ABC234').status, 'pending');
 });
@@ -198,7 +199,7 @@ test('deleting an account requires a recent owner sign-in before any database ac
 });
 
 test('Google disconnect clears credentials and cache and revokes managed TVs', async (t) => {
-  const f = fixture(t, {'users/owner': {google: {refreshToken: 'fixture'}},
+  const f = fixture(t, {'users/owner': {google: {refreshToken: 'fixture'}, googleTasks: {refreshToken: 'fixture'}, stepGoal: 9000},
     'users/owner/cache/dashboard': {tasks: ['private']},
     'users/owner/devices/aaa': {revokedAtMs: 0}});
   t.mock.method(requestAuth, 'authenticatedIdentity', async () => ({userId: 'owner', owner: true, deviceId: null}));
@@ -214,7 +215,7 @@ test('Google disconnect clears credentials and cache and revokes managed TVs', a
   const res = {set() {}, status(code) {this.code = code; return this;}, json(body) {this.body = body;}};
   await handleAccountSecurity({method: 'POST', body: {action: 'disconnectGoogle'}}, res);
   assert.equal(res.code, 200);
-  assert.equal(f.records.get('users/owner').google, undefined);
+  assert.deepEqual(f.records.get('users/owner'), {stepGoal: 9000});
   assert.equal(f.records.has('users/owner/cache/dashboard'), false);
   assert.ok(f.records.get('users/owner/devices/aaa').revokedAtMs > 0);
   assert.equal(database.auth.revokeRefreshTokens.mock.callCount(), 1);

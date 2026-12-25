@@ -33,6 +33,7 @@ import { useRegion } from './RegionContext';
 import { localizeActivity, localizeEvents, localizeWeather } from '../helpers/regionFormat';
 import { loadDashboardCache, saveDashboardCache } from '../services/dashboardCache';
 import { createDashboardSession } from '../services/dashboardSession';
+import { createTaskCompletion, taskKey } from '../services/taskCompletion';
 import {markStartup} from '../services/startupTiming';
 import {preferWeather, weatherLocationKey, weatherRefreshInterval} from '../services/weatherState';
 import {
@@ -43,6 +44,9 @@ import {
   persistLocations,
 } from '../services/weatherLocationService';
 
+/** A task finished here stays listed until the next refresh; `undoable` while it can still be put back. */
+export type DashboardTask = TaskItem & {undoable?: boolean};
+
 interface DashboardContextValue {
   /** Set while this TV has no account; calls it to start connecting one. */
   connect?: () => void;
@@ -52,7 +56,7 @@ interface DashboardContextValue {
   schedule: CalendarEvent[];
   upcomingEvents: CalendarEvent[];
   meals: MealPlanSummary;
-  tasks: TaskItem[];
+  tasks: DashboardTask[];
   health: Activity | null;
   isLoading: boolean;
   isLive: boolean;
@@ -61,7 +65,10 @@ interface DashboardContextValue {
   error: string | null;
   locationError: string | null;
   refresh: () => Promise<void>;
-  completeTask: (taskId: string) => Promise<void>;
+  /** Marks a task done now and tells Google a few seconds later, so it can be undone. */
+  completeTask: (task: TaskItem) => void;
+  undoTask: (task: TaskItem) => void;
+  taskError: string | null;
 
   // Multi-location Weather Support
   savedLocations: SavedLocation[];
@@ -95,6 +102,9 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     items: [],
   });
   const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [completions, setCompletions] = useState<Record<string, 'undo' | 'sending' | 'done'>>({});
+  const [taskError, setTaskError] = useState<string | null>(null);
+  const completionRef = useRef<ReturnType<typeof createTaskCompletion> | null>(null);
   const [health, setHealth] = useState<Activity | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isLive, setIsLive] = useState<boolean>(false);
@@ -286,6 +296,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     setIsCached(cached);
     setLastUpdated(data.updatedAt);
     if (!cached) {
+      completionRef.current?.refreshed();
       setIsLive(true);
       setError(null);
     }
@@ -324,37 +335,42 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       settled: () => setIsLoading(false),
     });
     sessionRef.current = session;
+    const completion = createTaskCompletion({
+      send: (task) => executeTVAction('completeTask', {taskId: task.id, tasklistId: task.tasklistId}),
+      changed: setCompletions,
+      failed: (task) => {
+        setTaskError(`“${task.title}” could not be completed, so it is back on your list. Try again.`);
+        void session.refresh();
+      },
+    });
+    completionRef.current = completion;
     void session.restore();
     session.start(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
-    const appState = AppState.addEventListener('change', (state) => session.setForeground(state === 'active'));
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'background') completion.flush();
+      session.setForeground(state === 'active');
+    });
     return () => {
       mountedRef.current = false;
       session.dispose();
+      completion.dispose();
+      completionRef.current = null;
       sessionRef.current = null;
       appState.remove();
     };
   }, [uid, guest, startLocations, applySummary]);
 
   const canCompleteTasks = isLive && !isCached && (!sources || sources.tasks.status === 'ok');
-  const completeTask = useCallback(
-    async (taskId: string) => {
-      if (!canCompleteTasks) return;
-      // Optimistic UI update
-      const task = tasks.find((item) => item.id === taskId);
-      setTasks((prev) => prev.filter((item) => item.id !== taskId));
-
-      try {
-        await executeTVAction('completeTask', {
-          taskId,
-          tasklistId: task?.tasklistId,
-        });
-      } catch (err) {
-        console.error('Failed to complete task on backend:', err);
-        loadData();
-      }
-    },
-    [loadData, tasks, canCompleteTasks],
-  );
+  const completeTask = useCallback((task: TaskItem) => {
+    if (!canCompleteTasks) return;
+    setTaskError(null);
+    completionRef.current?.complete(task);
+  }, [canCompleteTasks]);
+  const undoTask = useCallback((task: TaskItem) => completionRef.current?.undo(task), []);
+  const shownTasks = useMemo((): DashboardTask[] => !Object.keys(completions).length ? tasks : tasks.map((task) => {
+    const state = completions[taskKey(task)];
+    return state ? {...task, completed: true, undoable: state === 'undo'} : task;
+  }), [tasks, completions]);
 
   // Multi-location actions
   const setActiveLocation = useCallback(
@@ -508,7 +524,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         schedule: shownSchedule,
         upcomingEvents: shownUpcoming,
         meals,
-        tasks,
+        tasks: shownTasks,
         health: shownHealth,
         isLoading,
         isLive,
@@ -518,6 +534,8 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         locationError,
         refresh,
         completeTask,
+        undoTask,
+        taskError,
 
         savedLocations,
         activeLocation,

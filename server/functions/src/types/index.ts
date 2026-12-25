@@ -1,4 +1,5 @@
 import type {DashboardSources} from "../utils/dashboardSources";
+import type {GoogleService} from "../utils/googleServices";
 
 export interface GoogleTokens {
   accessToken?: string;
@@ -31,7 +32,8 @@ export interface CalendarLink {
 }
 
 export interface StoredUserTokens {
-  google: GoogleTokens;
+  /** Only the services this account has connected. */
+  google: Partial<Record<GoogleService, GoogleTokens>>;
   mealSheet?: GoogleTokens & {spreadsheetId?: string; spreadsheetTitle?: string};
   calendarLinks?: CalendarLink[];
   location?: UserLocation;

@@ -108,8 +108,10 @@ Implements TV device code authentication (RFC 8628 style pairing flow):
 - `POST /authDevice?action=request-code`: Generates a displayed 6-character code and a private `pollSecret`. Keep the secret on the TV only.
 - `POST /authDevice?action=poll` (body: `{ code, pollSecret }`): TV polls until authorization and receives a one-time custom token.
 
-### 3. `beginGoogleLink` (`POST`) and `googleOAuthCallback` (`GET`)
-The pairing site sends the displayed code to `beginGoogleLink` with a Firebase ID token. The server creates a one-time OAuth state and PKCE challenge, then returns a Google consent URL. Google returns to `googleOAuthCallback`; the server exchanges the code, checks that the Google account matches the Firebase user, stores encrypted tokens, and authorizes the TV. The browser receives only a result redirect.
+### 3. `beginGoogleLink` (`POST`), `googleServices` and `googleOAuthCallback` (`GET`)
+The pairing site sends the displayed code to `beginGoogleLink` with the signed-in owner's Firebase ID token. The TV is linked at once and the reply is `{ "connected": true }`; no Google permission is requested.
+
+Google Calendar and Tasks each ask for their own permission when someone adds them. `GET /googleServices` returns `{ "services": { "calendar": true, "tasks": false } }`. `POST` with `{ "action": "connect", "service": "calendar" }` creates a one-time OAuth state and PKCE challenge and returns a Google consent URL; `disconnect` forgets that service only. Google returns to `googleOAuthCallback`, which exchanges the code, checks that the Google account matches the Firebase user, confirms the permission was really granted and stores encrypted tokens for that service. Activity is a third service only while `ACTIVITY_ENABLED=true`. Accounts paired earlier hold one shared set of tokens, which keeps working for whatever it covered.
 
 ### 4. `executeAction` (`POST`)
 Handles actions triggered by the TV remote:
@@ -210,7 +212,7 @@ The older directory tree and JSON example above illustrate core modules/data rat
    firebase functions:secrets:set OPENWEATHER_API_KEY
    firebase functions:secrets:set TOKEN_ENCRYPTION_KEY
    ```
-4. For the 2nd gen `googleOAuthCallback` function, grant its runtime service account **Service Account Token Creator** on the service account that signs Firebase custom tokens. Check the runtime account in your project; the existing deployment used `488478409476-compute@developer.gserviceaccount.com`. Grant the role on that service account resource rather than across the whole project. Without `iam.serviceAccounts.signBlob`, Google consent succeeds but TV pairing redirects back with `result=error` when `auth.createCustomToken()` runs.
+4. For the 2nd gen `beginGoogleLink` function, grant its runtime service account **Service Account Token Creator** on the service account that signs Firebase custom tokens. Check the runtime account in your project; the existing deployment used `488478409476-compute@developer.gserviceaccount.com`. Grant the role on that service account resource rather than across the whole project. Without `iam.serviceAccounts.signBlob`, TV pairing fails when `auth.createCustomToken()` runs.
 
 ---
 

@@ -14,6 +14,7 @@ export default {
   }},
   plugins: [{name: 'metro-assets', enforce: 'pre', transform: (code, id) => /\/(App|src\/.*)\.tsx?$/.test(id) && code.includes('require(') ?
     code.replace(/require\(('[^']+\.\w+')\)/g, 'new URL($1, import.meta.url).href') : null}, {name: 'guest-fixtures', enforce: 'pre', resolveId(id) {
+    if (/\/hooks\/useCompactTVLayout$/.test(id)) return path.join(root, 'compactFixture.ts');
     if (id === 'expo') return path.join(root, 'nativeModuleFixture.ts');
     if (/\/config\/features$/.test(id)) return path.join(root, 'featuresFixture.ts');
     if (id === './speechDriver') return path.resolve(root, '../src/accessibility/speechDriver.web.ts');

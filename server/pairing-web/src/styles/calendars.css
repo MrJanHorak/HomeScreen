@@ -1,3 +1,5 @@
+#google-services { margin-bottom: 40px; }
+#pair-services { margin: 28px 0 20px; }
 .calendar-list:not(:empty) { margin-bottom: 24px; }
 .calendar-row { flex-wrap: nowrap; }
 .calendar-row .location-title { flex: 1; min-width: 0; }

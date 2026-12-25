@@ -7,5 +7,6 @@ export function pairingTemplate(): string {
         <button id="connect-button" class="button button-primary" type="submit" disabled>
           Connect TV <span aria-hidden="true">↗</span>
         </button>
-      </form>`;
+      </form>
+      <section id="pair-services" class="settings-panel" aria-label="Add your calendar and tasks" hidden></section>`;
 }

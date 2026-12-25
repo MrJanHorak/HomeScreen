@@ -16,7 +16,7 @@ function setup(t, preferences = {}) {
   t.mock.method(db, 'getAuthorizationVersion', async () => 0);
   t.mock.method(db, 'getDashboardCache', async () => null);
   t.mock.method(db, 'recordUserQuota', async () => true);
-  const tokens = {google: {accessToken: 'fixture'}, ...preferences};
+  const tokens = {google: {calendar: {accessToken: 'c'}, tasks: {accessToken: 't'}, activity: {accessToken: 'a'}}, ...preferences};
   t.mock.method(db, 'getStoredUserTokens', async () => tokens);
   t.mock.method(calendar, 'fetchCalendarEvents', async () => ({today: [], upcoming: []}));
   t.mock.method(tasks, 'fetchActiveTasks', async () => []);
@@ -34,7 +34,7 @@ test('shared dashboard fetching preserves timezone, goals, locations and feed bo
   const summary = await fetchUserDashboard('owner', 'America/New_York');
 
   assert.deepEqual(health.fetchHealthData.mock.calls[0].arguments,
-    [tokens.google, {stepGoal: 8000, distanceGoal: 6}, 'America/New_York']);
+    [tokens.google.activity, {stepGoal: 8000, distanceGoal: 6}, 'America/New_York']);
   assert.deepEqual(weather.fetchLocalWeather.mock.calls[0].arguments, ['Denver']);
   assert.deepEqual(summary.savedLocations, savedLocations);
   assert.equal(summary.tasks.length, 100);

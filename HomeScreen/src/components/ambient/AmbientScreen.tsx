@@ -60,7 +60,7 @@ export default function AmbientScreen({ preference, selectedPhotos }: Props) {
   const theme = useTheme();
   const {reduced, foreground} = useMotion();
   const {format} = useRegion();
-  const { connect, weather, schedule, upcomingEvents, health, tasks, meals } =
+  const { sources, connect, weather, schedule, upcomingEvents, health, tasks, meals } =
     useDashboard();
   const [now, setNow] = useState(() => new Date());
   const [slot, setSlot] = useState(0);
@@ -142,8 +142,8 @@ export default function AmbientScreen({ preference, selectedPhotos }: Props) {
   const details: Array<{ label: string; value: string }> = [];
   if (preference.info.weather)
     details.push({ label: 'WEATHER', value: weatherText });
-  // Nothing is known about the day until an account is connected.
-  if (preference.info.calendar && !connect)
+  // Nothing is known about the day until an account and the service are connected.
+  if (preference.info.calendar && !connect && sources?.calendar.status !== 'not_connected')
     details.push({
       label: 'NEXT UP',
       value: nextEvent(schedule, upcomingEvents, now),
@@ -158,11 +158,12 @@ export default function AmbientScreen({ preference, selectedPhotos }: Props) {
       value: `${health.steps.toLocaleString()} steps today`,
     });
   }
-  if (preference.info.tasks && !connect)
+  const pending = tasks.filter((task) => !task.completed);
+  if (preference.info.tasks && !connect && sources?.tasks.status !== 'not_connected')
     details.push({
       label: 'TASKS',
-      value: tasks.length
-        ? `${tasks.length} to do  ·  ${tasks[0].title}`
+      value: pending.length
+        ? `${pending.length} to do  ·  ${pending[0].title}`
         : 'All caught up',
     });
   if (preference.info.meals && meals.status === 'ok' && meals.items.length) {

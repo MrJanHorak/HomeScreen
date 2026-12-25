@@ -116,7 +116,7 @@ export function withoutDuplicates(google: CalendarItem[], linked: CalendarItem[]
 }
 
 /** Fetch today and the next 14 days across the user's selected calendars, together with any calendar links. */
-export async function fetchCalendarEvents(tokens: GoogleTokens, linked: CalendarItem[] = [], fallbackTimeZone = "UTC"): Promise<CalendarFeed> {
+export async function fetchCalendarEvents(tokens: GoogleTokens | undefined, linked: CalendarItem[] = [], fallbackTimeZone = "UTC"): Promise<CalendarFeed> {
   if (!tokens?.accessToken && !tokens?.refreshToken) return buildCalendarFeed(linked, new Date(), fallbackTimeZone);
 
   const auth = getOAuth2Client(tokens);

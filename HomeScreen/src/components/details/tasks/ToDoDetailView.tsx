@@ -8,21 +8,18 @@ import {accentTint} from '../../../theme/tvTheme';
 import { useDashboard } from '../../../context/DashboardContext';
 import {useDetailLayout} from '../../shared/DetailLayout';
 import {dashboardSourceNotice} from '../../../services/dashboardSourceNotice';
+import {taskKey} from '../../../services/taskCompletion';
 
 export default function ToDoDetailView() {
   const theme = useTheme();
   const {twoColumns, compact} = useDetailLayout();
-  const { tasks, isLoading, completeTask, sources, isCached, lastUpdated, canCompleteTasks } = useDashboard();
+  const { tasks, isLoading, completeTask, undoTask, taskError, sources, isCached, lastUpdated, canCompleteTasks } = useDashboard();
   const sourceNotice = dashboardSourceNotice('Tasks', sources?.tasks, isCached, lastUpdated);
   const uncertain = isCached || canCompleteTasks === false;
   const [filter, setFilter] = useState<'all' | 'pending' | 'completed'>('all');
 
-  const toggleTask = (id: string) => {
-    void completeTask(id);
-  };
-
   const filteredTasks = tasks.filter((t) => {
-    if (filter === 'pending') return !t.completed;
+    if (filter === 'pending') return !t.completed || t.undoable;
     if (filter === 'completed') return t.completed;
     return true;
   });
@@ -33,6 +30,7 @@ export default function ToDoDetailView() {
   return (
     <View style={styles.container}>
       {sourceNotice && <Text testID='tasks-source-status' style={{color: theme.colors.textSecondary, fontSize: 16, marginBottom: 12}}>{sourceNotice}</Text>}
+      {taskError && <Text accessibilityRole='alert' style={{color: theme.colors.textPrimary, fontSize: 16, marginBottom: 12}}>{taskError}</Text>}
       {/* Top Filter & Count Bar */}
       <View style={styles.topBar}>
         <View style={styles.filterPills}>
@@ -87,7 +85,7 @@ export default function ToDoDetailView() {
 
         <View style={[styles.statsBadge, {backgroundColor: accentTint(theme, 0.1)}]}>
           <Text style={[styles.statsBadgeText, { color: theme.colors.focusRing }]}>
-            {uncertain ? 'Tasks awaiting refresh' : pendingCount === 0 ? '🎉 All tasks done!' : `${pendingCount} tasks remaining`}
+            {uncertain ? 'Tasks awaiting refresh' : pendingCount === 0 ? '🎉 All tasks done!' : `${pendingCount} ${pendingCount === 1 ? 'task' : 'tasks'} remaining`}
           </Text>
         </View>
       </View>
@@ -98,22 +96,25 @@ export default function ToDoDetailView() {
           {filteredTasks.length === 0 && (
             <Text style={[styles.dueText, { color: theme.colors.textSecondary }]}>
               {isLoading ? 'Loading tasks…' : sourceNotice || (filter === 'completed'
-                ? 'Completed tasks are not included in this feed yet.'
+                ? 'Tasks you finish here stay listed until the next refresh.'
                 : 'No pending tasks.')}
             </Text>
           )}
-          {filteredTasks.map((task) => (
-            <Pressable
-              key={task.id}
-              accessibilityRole='checkbox' accessibilityState={{checked: !!task.completed, disabled: Boolean(task.completed) || uncertain}}
-              accessibilityLabel={[task.title, task.due, task.completed ? 'Completed' : uncertain ? 'Refresh before completing' : 'Mark complete'].filter(Boolean).join('. ')}
-              onPress={() => toggleTask(task.id)}
-              disabled={Boolean(task.completed) || uncertain}
+          {filteredTasks.map((task) => {
+            // Undo stays available even if the connection drops, because nothing has been sent yet.
+            const disabled = task.completed ? !task.undoable : uncertain;
+            return <Pressable
+              key={taskKey(task)}
+              accessibilityRole='checkbox' accessibilityState={{checked: !!task.completed, disabled}}
+              accessibilityLabel={[task.title, task.due, task.undoable ? 'Completed. Press Select to undo' : task.completed ? 'Completed' : uncertain ? 'Refresh before completing' : 'Mark complete'].filter(Boolean).join('. ')}
+              onPress={() => {if (task.undoable) undoTask(task); else if (!disabled) completeTask(task);}}
+              // A finished task keeps its focus; a disabled control would drop it on the TV.
+              disabled={!task.completed && uncertain}
               style={({ pressed }) => [
                 styles.taskCard,
                 twoColumns && {width: '49%'},
                 compact && {paddingVertical: 10, paddingHorizontal: 12, gap: 10},
-                task.completed && styles.taskCardCompleted,
+                task.completed && !task.undoable && styles.taskCardCompleted,
                 pressed && { opacity: 0.8 },
               ]}
             >
@@ -145,9 +146,11 @@ export default function ToDoDetailView() {
                   </View>
                 )}
               </View>
-
-            </Pressable>
-          ))}
+              {task.completed && <View style={[styles.undoBadge, {borderColor: task.undoable ? theme.colors.focusRing : 'transparent'}]}>
+                <Text style={[styles.undoText, {color: task.undoable ? theme.colors.textPrimary : theme.colors.textSecondary}]}>{task.undoable ? 'Undo' : 'Done'}</Text>
+              </View>}
+            </Pressable>;
+          })}
         </View>
       </ScrollView>
     </View>
@@ -241,17 +244,6 @@ const styles = StyleSheet.create({
   dueText: {
     fontSize: 13,
   },
-  priorityBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    backgroundColor: 'rgba(239, 68, 68, 0.15)',
-    borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.3)',
-  },
-  priorityText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#EF4444',
-  },
+  undoBadge: {paddingHorizontal: 12, paddingVertical: 5, borderRadius: 9, borderWidth: 1.5},
+  undoText: {fontSize: 14, fontWeight: '700'},
 });

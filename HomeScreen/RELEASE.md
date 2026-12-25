@@ -338,8 +338,9 @@ key. The signature must still verify. Build success is not Play approval.
    Provide working review access through the pairing flow. Complete applicable
    account-deletion requirements and Google OAuth verification for requested scopes.
    Confirm connected Google APIs/scopes remain available for production.
-3. Review release-manifest permissions and remove unused storage/overlay permissions
-   through tracked Expo configuration/plugins before submission. Ensure assets
+3. The release script checks the merged manifest with `scripts/check-android-permissions.cjs`
+   and stops if a library adds a permission the app does not need. Block it in `app.json`
+   under `blockedPermissions`, or list it in the script with its reason. Ensure assets
    and prototype/movie artwork are licensed for public distribution.
 4. Upload the signed AAB to **internal testing**, configure Android TV distribution
    and its TV listing/track in Play Console, and add TV screenshots, launcher icon,

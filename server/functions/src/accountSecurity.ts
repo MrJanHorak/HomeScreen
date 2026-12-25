@@ -3,6 +3,7 @@ import type {Response} from "express";
 import {FieldValue} from "firebase-admin/firestore";
 import {auth, db, invalidateDashboardCache, invalidatePendingAuthorizations, runUserTransaction} from "./utils/db";
 import {authenticatedIdentity, recentlyAuthenticated} from "./utils/requestAuth";
+import {availableGoogleServices, storedGoogleService} from "./utils/googleServices";
 import {clearActivitySharing} from "./services/activitySharing";
 
 async function deleteUserRecords(collection: string, userId: string): Promise<void> {
@@ -28,10 +29,10 @@ async function revokeAccountSessions(userId: string): Promise<void> {
   }
 }
 
-async function removeConnection(userId: string, field: "google" | "googlePhotos"): Promise<void> {
+async function removeConnection(userId: string, ...fields: string[]): Promise<void> {
   const ref = db.collection("users").doc(userId);
   await runUserTransaction(userId, async (transaction) => {
-    if ((await transaction.get(ref)).exists) transaction.update(ref, {[field]: FieldValue.delete()});
+    if ((await transaction.get(ref)).exists) transaction.update(ref, Object.fromEntries(fields.map((field) => [field, FieldValue.delete()])));
   });
 }
 
@@ -73,7 +74,7 @@ export async function handleAccountSecurity(req: Request, res: Response): Promis
       const data = snapshot.data();
       res.status(200).json({
         connections: {
-          dashboardGoogle: Boolean(data?.google?.refreshToken),
+          ...Object.fromEntries(availableGoogleServices().map((service) => [service, Boolean(storedGoogleService(data, service))])),
           mealSheet: Boolean(data?.mealSheet?.refreshToken),
           photos: Boolean(data?.googlePhotos?.refreshToken),
         },
@@ -95,7 +96,7 @@ export async function handleAccountSecurity(req: Request, res: Response): Promis
       return;
     }
     if (action === "disconnectGoogle") {
-      await removeConnection(userId, "google");
+      await removeConnection(userId, "google", "googleCalendar", "googleTasks", "googleActivity");
       await invalidateDashboardCache(userId);
       await revokeAccountSessions(userId);
       res.status(200).json({success: true});
