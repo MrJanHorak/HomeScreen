@@ -269,7 +269,7 @@ The [companion roadmap](../server/pairing-web/COMPANION_ROADMAP.md) and [project
 
 ## Asset credits and license
 
-Weather data is provided by [OpenWeather](https://openweathermap.org/). Images in `assets/media`:
+Weather data is provided by [OpenWeather](https://openweathermap.org/), with an adapted backup forecast from [MET Norway](https://api.met.no/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Images in `assets/media`:
 
 | File | Used for | Source |
 | --- | --- | --- |
