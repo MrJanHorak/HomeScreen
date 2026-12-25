@@ -68,12 +68,12 @@ const defaults: Appearance = {
   layout: 'balanced', palette: 'night', customAccent: '#38BDF8',
   background: 'photo', backgroundColor: '#0F172A', backgroundZoom: DEFAULT_PHOTO_ZOOM, cards: LAYOUT_PRESETS.balanced, grid: null, cardStyles: {},
 };
-export const PALETTE_COLORS: Record<Appearance['palette'], {background: string; accent: string}> = {
-  night: {background: '#0F172A', accent: '#38BDF8'},
-  forest: {background: '#0C1E1A', accent: '#86E3BB'},
-  plum: {background: '#20152E', accent: '#E3B5FF'},
-  contrast: {background: '#050505', accent: '#FDE047'},
-  custom: {background: '#0F172A', accent: '#38BDF8'},
+export const PALETTE_COLORS: Record<Appearance['palette'], {background: string; accent: string; surface: string}> = {
+  night: {background: '#0F172A', accent: '#38BDF8', surface: '#1E293B'},
+  forest: {background: '#0C1E1A', accent: '#86E3BB', surface: '#18382F'},
+  plum: {background: '#20152E', accent: '#E3B5FF', surface: '#352443'},
+  contrast: {background: '#050505', accent: '#FDE047', surface: '#111111'},
+  custom: {background: '#0F172A', accent: '#38BDF8', surface: '#1E293B'},
 };
 
 export function copyCards(cards: Card[]): Card[] {

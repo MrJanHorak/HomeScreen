@@ -1,3 +1,5 @@
+import {CARD_CORNERS, CARD_LOOKS} from '../../../../functions/src/utils/look';
+
 export const APPEARANCE_EDITOR_TEMPLATE = `
     <p class="field-label">DASHBOARD STUDIO</p>
     <h2>Make the TV yours</h2>
@@ -35,6 +37,11 @@ export const APPEARANCE_EDITOR_TEMPLATE = `
                 <select id="palette-select"><option value="night">Night Sky</option><option value="forest">Forest</option><option value="plum">Plum</option><option value="contrast">High Contrast</option><option value="custom">Custom accent</option></select></div>
               <div><label class="field-label" for="accent-color">ACCENT COLOR</label><input id="accent-color" type="color" aria-label="Accent color" /></div>
             </div>
+            <div class="editor-columns">
+              <div><label class="field-label" for="card-look">CARD LOOK</label><select id="card-look">${Object.entries(CARD_LOOKS).map(([id, {label, description}]) => `<option value="${id}">${label} · ${description}</option>`).join('')}</select></div>
+              <div><label class="field-label" for="card-corners">CARD CORNERS</label><select id="card-corners">${Object.entries(CARD_CORNERS).map(([id, {label}]) => `<option value="${id}">${label}</option>`).join('')}<option value="other" hidden>Other</option></select></div>
+            </div>
+            <p class="field-hint">These apply to every card that follows the dashboard theme. A card with its own color keeps it.</p>
             <div class="editor-columns">
               <div><label class="field-label" for="background-select">BACKGROUND</label>
                 <select id="background-select"><option value="photo">Built-in photo</option><option value="solid">Solid color</option><option value="google-photo">Selected Google photo</option></select></div>

@@ -8,6 +8,8 @@ import {
   useTheme,
 } from '../../theme/ThemeContext';
 import {readingColors} from '../../../../server/functions/src/utils/reading';
+import {cardLookColors} from '../../../../server/functions/src/utils/look';
+import GradientFill from './GradientFill';
 import type { CardId } from '../../theme/appearance';
 import {
   cardInk,
@@ -49,6 +51,9 @@ export default function TVCard({
   const readingScheme = readingColors(theme.reading);
   // A reading color mode takes precedence over translucent custom surfaces.
   const customSurface = custom && !custom.useThemeSurface && !readingScheme;
+  const look = customSurface || readingScheme
+    ? null
+    : cardLookColors(theme.look.card, theme.colors.surface, theme.colors.focusRing);
   // Focus changes decorate the shell; only appearance changes affect content ink.
   const cardTheme = useMemo(() => {
     const ink = customSurface
@@ -78,6 +83,8 @@ export default function TVCard({
     backgroundColor:
       customSurface
         ? cardSurface(custom, isFocused)
+        : look
+          ? isFocused ? theme.colors.surfaceFocused : look.background
         : Platform.OS === 'web'
           ? isFocused
             ? theme.colors.glassSurfaceFocused
@@ -87,10 +94,10 @@ export default function TVCard({
             : theme.colors.modalSurface,
     borderColor: isFocused
       ? theme.colors.focusRing
-      : cardTheme.colors.glassBorder,
+      : look ? look.border : cardTheme.colors.glassBorder,
     transform: [{ scale: isFocused && !reduced ? theme.tvAnimation.focusScale : 1.0 }],
     shadowColor: isFocused ? theme.colors.focusRing : '#000',
-    shadowOpacity: isFocused ? 0.5 : 0.35,
+    shadowOpacity: isFocused ? 0.5 : look?.flat ? 0 : 0.35,
     shadowRadius: isFocused ? 24 : 16,
     shadowOffset: { width: 0, height: isFocused ? 12 : 8 },
     ...Platform.select({
@@ -102,14 +109,14 @@ export default function TVCard({
         ...(Number(Platform.Version) >= 28 && {
           boxShadow: isFocused
             ? `0 0 30px ${theme.colors.focusGlow}, 0 20px 40px rgba(0, 0, 0, 0.5)`
-            : '0 12px 32px rgba(0, 0, 0, 0.35)',
+            : look?.flat ? 'none' : '0 12px 32px rgba(0, 0, 0, 0.35)',
         }),
       },
       web: {
-        backdropFilter: 'blur(24px)',
-        WebkitBackdropFilter: 'blur(24px)',
+        ...(!look && {backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)'}),
         boxShadow: isFocused
           ? `0 0 30px ${theme.colors.focusGlow}, 0 20px 40px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.3)`
+          : look ? look.flat ? 'none' : '0 12px 32px rgba(0, 0, 0, 0.35)'
           : '0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.15)',
         transition: reduced ? 'none' :
           'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.2s ease, background-color 0.2s ease',
@@ -131,14 +138,17 @@ export default function TVCard({
         compact && styles.compactCard,
         containerStyle,
         style,
+        theme.look.radius !== null && {borderRadius: theme.look.radius},
+        look && theme.look.card === 'outline' && {borderWidth: 2},
         custom && {
           borderWidth: isFocused
             ? Math.max(2, custom.borderWidth ?? 1.5)
             : (custom.borderWidth ?? 1.5),
-          borderRadius: custom.borderRadius ?? (compact ? 16 : 20),
+          borderRadius: custom.borderRadius ?? theme.look.radius ?? (compact ? 16 : 20),
         },
       ]}
     >
+      {look?.gradient && <GradientFill from={look.gradient[0]} to={look.gradient[1]} />}
       {title && !children ? (
         <Text
           style={[

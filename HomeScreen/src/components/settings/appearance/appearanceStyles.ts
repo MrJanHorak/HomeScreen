@@ -54,6 +54,7 @@ export const styles = StyleSheet.create({
   previewRow: { flexDirection: 'row', gap: 4 },
   previewTile: {
     minWidth: 0,
+    overflow: 'hidden',
     borderRadius: 5,
     borderWidth: 1,
     alignItems: 'center',

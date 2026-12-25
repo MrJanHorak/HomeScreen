@@ -1,6 +1,6 @@
 import {DEFAULT_READING, readingColors, readingInk} from '../../../server/functions/src/utils/reading';
 import type {ReadingPreference} from '../../../server/functions/src/utils/reading';
-import {DEFAULT_LOOK} from '../../../server/functions/src/utils/look';
+import {cardLookColors, DEFAULT_LOOK, mixColors, withAlpha} from '../../../server/functions/src/utils/look';
 import type {Look} from '../../../server/functions/src/utils/look';
 
 export const colors = {
@@ -227,6 +227,11 @@ export function themeForPalette(
   }
   if (backgroundMode === 'solid') {
     result.background = displayBackgroundColor(backgroundColor);
+  }
+  if (cardLookColors(look.card, result.surface, result.focusRing)?.flat && palette !== 'contrast') {
+    // Text sits almost directly on the photo, so dim it further and lift the quieter text.
+    result.backgroundOverlay = withAlpha(result.background, 0.78);
+    result.textSecondary = mixColors(result.textSecondary, '#FFFFFF', 0.5);
   }
   const scheme = readingColors(reading);
   if (scheme) Object.assign(result, {

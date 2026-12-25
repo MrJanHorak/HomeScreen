@@ -2,6 +2,7 @@ import {cardInk, cardSurface} from '../../../../../functions/src/utils/cardStyle
 import {CARD_LABELS, PALETTE_COLORS} from '../appearanceModel';
 import type {Appearance, Card, CardId} from '../appearanceModel';
 import {displayFont, normalizeLook} from '../../../../../functions/src/utils/look';
+import {previewAccent, previewLook} from './lookPreview';
 import {requiredElement} from '../../../shared/dom';
 import {normalizeReading, readingColors, readingInk} from '../../../../../functions/src/utils/reading';
 
@@ -34,7 +35,7 @@ export function createAppearancePreview(root: HTMLElement): AppearancePreview {
     const colors = PALETTE_COLORS[appearance.palette];
     const reading = normalizeReading(appearance.reading), scheme = readingColors(reading);
     const backdrop = scheme?.background || (appearance.background === 'solid' ? appearance.backgroundColor : colors.background);
-    const accent = scheme?.accent || (appearance.palette === 'custom' ? appearance.customAccent : colors.accent);
+    const accent = previewAccent(appearance), look = previewLook(appearance), radius = normalizeLook(appearance.look).radius;
     const photo = appearance.background === 'google-photo' && savedPhoto
       ? `linear-gradient(rgba(15,23,42,.45),rgba(15,23,42,.45)),url("${savedPhoto}")` : '';
     const canvas = root.querySelector<HTMLElement>('.layout-canvas');
@@ -48,9 +49,10 @@ export function createAppearancePreview(root: HTMLElement): AppearancePreview {
     root.querySelectorAll<HTMLElement>('.canvas-tile, .tv-preview-tile').forEach((tile) => {
       const style = appearance.cardStyles[tile.dataset.cardId as CardId];
       const ink = style && !style.useThemeSurface && !scheme ? cardInk(style, colors.background, accent, reading.textColor) : null;
-      tile.style.backgroundColor = scheme?.surface || (style && !style.useThemeSurface ? cardSurface(style) : '');
+      tile.style.background = scheme?.surface || (style && !style.useThemeSurface ? cardSurface(style) : look?.background || '');
+      tile.style.borderColor = look && !ink ? look.border : '';
       tile.style.borderWidth = style ? `${style.borderWidth ?? 1.5}px` : '';
-      tile.style.borderRadius = style ? `${style.borderRadius ?? 20}px` : '';
+      tile.style.borderRadius = style ? `${style.borderRadius ?? radius ?? 20}px` : radius === null ? '' : `${radius}px`;
       const color = ink?.primary || readingInk(reading.textColor, scheme?.focused || '#334155', scheme?.primary || '#FFFFFF');
       tile.style.setProperty('--card-ink', color);
       tile.style.color = color;

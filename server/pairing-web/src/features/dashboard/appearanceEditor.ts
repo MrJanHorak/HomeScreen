@@ -10,7 +10,8 @@ import {createPhotoGallery} from './photos/photoGallery';
 import {createAmbientEditor} from './ambient/ambientEditor';
 import {createReadingEditor} from './readingEditor';
 import {normalizeAmbient} from './ambient/ambientPreferences';
-import {normalizeLook} from '../../../../functions/src/utils/look';
+import {CARD_CORNERS, normalizeLook} from '../../../../functions/src/utils/look';
+import type {CardLook} from '../../../../functions/src/utils/look';
 import {copyCards, normalizeAppearance, appearanceDifferences, LAYOUT_PRESETS, PALETTE_COLORS} from './appearanceModel';
 import type {Appearance, Card, CardId} from './appearanceModel';
 import {APPEARANCE_EDITOR_TEMPLATE} from './appearanceTemplate';
@@ -53,6 +54,8 @@ export function createAppearanceEditor(
   const mode = getElement<HTMLSelectElement>('#layout-mode');
   const palette = getElement<HTMLSelectElement>('#palette-select');
   const accent = getElement<HTMLInputElement>('#accent-color');
+  const cardLook = getElement<HTMLSelectElement>('#card-look');
+  const cardCorners = getElement<HTMLSelectElement>('#card-corners');
   const background = getElement<HTMLSelectElement>('#background-select');
   const backgroundColor = getElement<HTMLInputElement>('#background-color');
   const backgroundZoom = getElement<HTMLInputElement>('#background-zoom');
@@ -223,12 +226,15 @@ export function createAppearanceEditor(
       : 'Drag to reorder, or use the arrow buttons. Wide cards take twice the row space.';
     palette.value = appearance.palette;
     accent.value = appearance.customAccent;
+    const look = normalizeLook(appearance.look);
+    cardLook.value = look.card;
+    cardCorners.value = Object.entries(CARD_CORNERS).find(([, item]) => item.radius === look.radius)?.[0] || 'other';
     background.value = appearance.background;
     backgroundColor.value = appearance.backgroundColor;
     backgroundZoom.value = String(Math.round(appearance.backgroundZoom * 100));
     getElement('#background-zoom-value').textContent = `${backgroundZoom.value}%`;
     backgroundZoom.disabled = busy || appearance.background === 'solid';
-    for (const control of [layout, palette, accent, background]) control.disabled = busy;
+    for (const control of [layout, palette, accent, background, cardLook, cardCorners]) control.disabled = busy;
     backgroundColor.disabled = busy || appearance.background !== 'solid';
     cardEditor.render(appearance.cards, Boolean(appearance.grid), busy);
     preview.render(appearance, savedPhoto);
@@ -424,6 +430,14 @@ export function createAppearanceEditor(
   });
   palette.addEventListener('change', () => {
     appearance.palette = palette.value as Appearance['palette'];
+    render();
+  });
+  cardLook.addEventListener('change', () => {
+    appearance.look = {...normalizeLook(appearance.look), card: cardLook.value as CardLook};
+    render();
+  });
+  cardCorners.addEventListener('change', () => {
+    appearance.look = {...normalizeLook(appearance.look), radius: CARD_CORNERS[cardCorners.value as keyof typeof CARD_CORNERS].radius};
     render();
   });
   accent.addEventListener('input', () => {

@@ -56,7 +56,7 @@ function Matrix() {
   const compact = new URLSearchParams(location.search).get('mode') !== 'full';
   const [areaWidth, areaHeight, gap, padding] = compact ? [900, 340, 8, 12] : [1800, 740, 12, 20];
   const params = new URLSearchParams(location.search);
-  const appearance = {...DEFAULT_APPEARANCE, look: normalizeLook({font: params.get('font')}), ...(params.has('reading') && {reading: DYSLEXIA_READING})};
+  const appearance = {...DEFAULT_APPEARANCE, look: normalizeLook({font: params.get('font'), card: params.get('card')}), ...(params.has('reading') && {reading: DYSLEXIA_READING})};
   return <FixtureProvider value={{data, watch, compact, people, polls:{[poll.id]:poll,[secondPoll.id]:secondPoll}, appearance}}><main data-revision={revision}>
     {new URLSearchParams(location.search).has('people') && <section data-multiple-activity style={{display: 'flex', flexDirection: 'column', width: areaWidth, height: areaHeight}}>
       <DashboardLayout cards={DEFAULT_APPEARANCE.cards} grid={null} widgetLayout={{version: 1, grid: null,

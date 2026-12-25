@@ -1,7 +1,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {validLook, normalizeLook, displayFont, DEFAULT_LOOK, LOOK_FONTS} = require('../lib/utils/look');
-const {DEFAULT_READING, DYSLEXIA_READING} = require('../lib/utils/reading');
+const {validLook, normalizeLook, displayFont, cardLookColors, mixColors, CARD_LOOKS, DEFAULT_LOOK, LOOK_FONTS} = require('../lib/utils/look');
+const {DEFAULT_READING, DYSLEXIA_READING, contrastRatio} = require('../lib/utils/reading');
 const {validAppearance, handleUserAppearance} = require('../lib/userAppearance');
 const base = {layout: 'balanced', palette: 'night', customAccent: '#38BDF8', background: 'photo', backgroundColor: '#0F172A',
   cards: ['weather', 'schedule', 'activity', 'media', 'meal', 'todo'].map((id) => ({id, visible: true, size: 'standard'}))};
@@ -38,4 +38,22 @@ test('an older TV cannot erase the look when it saves another setting', async (t
   assert.equal(res.code, 200); assert.deepEqual(stored.appearance.look, {font: 'fredoka'});
   await handleUserAppearance(req({...base, look: {font: 'system'}}), res);
   assert.equal(res.code, 200); assert.deepEqual(stored.appearance.look, {font: 'system'});
+});
+test('card looks and corners validate, and old settings keep the glass look', () => {
+  for (const card of Object.keys(CARD_LOOKS)) assert.ok(validLook({card}));
+  for (const radius of [null, 0, 4, 32]) assert.ok(validLook({radius}));
+  for (const look of [{card: 'neon'}, {radius: 33}, {radius: -1}, {radius: 4.5}, {radius: '4'}, {radius: NaN}]) assert.equal(validLook(look), false);
+  assert.deepEqual(normalizeLook({font: 'lora'}), {...DEFAULT_LOOK, font: 'lora'});
+  assert.equal(cardLookColors('glass', '#1E293B', '#38BDF8'), null);
+});
+test('text stays readable on every card look, including over a bright photo', () => {
+  const surfaces = {night: ['#1E293B', '#38BDF8', '#94A3B8'], forest: ['#18382F', '#86E3BB', '#BED9CF'], plum: ['#352443', '#E3B5FF', '#D7C5DF']};
+  for (const [name, [surface, accent, secondary]] of Object.entries(surfaces)) {
+    const {gradient} = cardLookColors('gradient', surface, accent);
+    for (const stop of [...gradient, surface]) assert.ok(contrastRatio('#F8FAFC', stop) >= 4.5, `${name} ${stop}`);
+    // Outline and no-card looks sit on a 78% dimmed photo; assume the photo is plain white.
+    const dimmed = mixColors(name === 'night' ? '#0F172A' : surface, '#FFFFFF', .22);
+    assert.ok(contrastRatio('#F8FAFC', dimmed) >= 4.5, name);
+    assert.ok(contrastRatio(mixColors(secondary, '#FFFFFF', .5), dimmed) >= 4.5, name);
+  }
 });

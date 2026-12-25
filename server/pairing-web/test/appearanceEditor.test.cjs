@@ -209,6 +209,26 @@ for (const width of [390, 1440]) test(`widget gestures, sliders and draft recove
   }
 });
 
+test('card looks, corners and fonts preview, undo and publish without touching the layout', async (t) => {
+  const {page, state, waitIdle} = await setup(t, {appearance: widgetAppearance()});
+  await page.locator('#card-look').selectOption('outline');
+  await page.locator('#card-corners').selectOption('square');
+  const tile = page.locator('.widget-tile').first();
+  assert.equal(await tile.evaluate((el) => getComputedStyle(el).borderRadius), '4px');
+  assert.equal(await tile.evaluate((el) => getComputedStyle(el).borderColor), 'rgba(56, 189, 248, 0.6)');
+  await page.locator('#card-look').selectOption('gradient');
+  assert.match(await tile.evaluate((el) => getComputedStyle(el).backgroundImage), /linear-gradient/);
+  await page.locator('#appearance-undo').click();
+  assert.equal(await page.locator('#card-look').inputValue(), 'outline');
+  await page.getByText('Fonts & reading', {exact: true}).click();
+  await page.locator('#reading-font').selectOption('fredoka');
+  assert.match(await tile.evaluate((el) => getComputedStyle(el).fontFamily), /Fredoka/);
+  await page.waitForFunction(() => document.querySelector('#draft-status').textContent.startsWith('Draft saved to your account')); await waitIdle();
+  await page.getByRole('button', {name: /Save to TV/}).click();
+  await page.waitForFunction(() => document.querySelector('#draft-status').textContent === 'No unpublished draft.');
+  assert.deepEqual(state.appearance.look, {font: 'fredoka', card: 'outline', radius: 4});
+  assert.deepEqual(state.appearance.widgetLayout, widgetAppearance().widgetLayout);
+});
 test('touch poll dragging, cancellation, collision rejection and keyboard resizing keep valid drafts', async (t) => {
   const {page, state, waitIdle} = await setup(t, {appearance: widgetAppearance()}, {hasTouch: true});
   const poll = page.locator(`[data-widget-id="${pollId}"]`);

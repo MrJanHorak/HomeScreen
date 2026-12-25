@@ -6,6 +6,7 @@ import type {Widget, WidgetGrid, WidgetLayout} from '../../../../../functions/sr
 import type {Appearance} from '../appearanceModel';
 import './WidgetCanvas.css';
 import {displayFont, normalizeLook} from '../../../../../functions/src/utils/look';
+import {previewLook} from '../preview/lookPreview';
 import {normalizeReading, readingColors, readingInk} from '../../../../../functions/src/utils/reading';
 
 type Item = WidgetGrid['items'][number];
@@ -19,6 +20,7 @@ export function WidgetCanvas({appearance, layout, busy, selected, select, label,
 }) {
   const canvas = useRef<HTMLDivElement>(null);
   const reading = normalizeReading(appearance.reading), scheme = readingColors(reading);
+  const choices = normalizeLook(appearance.look), look = previewLook(appearance);
   const gesture = useRef<Gesture | null>(null);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const grid = layout.grid || widgetGridFromRows(layout.widgets);
@@ -111,7 +113,7 @@ export function WidgetCanvas({appearance, layout, busy, selected, select, label,
       const custom = widget.style && !widget.style.useThemeSurface ? widget.style : null;
       const active = proposal?.moved && proposal.item.id === item.id;
       return <div key={item.id} data-widget-id={item.id} className={`widget-tile${selected === item.id ? ' is-selected' : ''}${active ? ' is-dragging' : ''}${active && blocked ? ' is-blocked' : ''}${proposal?.moved && proposal.target?.id === item.id ? ' is-swap-target' : ''}`}
-        style={{gridColumn: `${item.x + 1}/span ${item.width}`, gridRow: `${item.y + 1}/span ${item.height}`, background: scheme?.surface || (custom ? cardSurface(custom) : '#24344d'), color: scheme ? readingInk(reading.textColor, scheme.focused, scheme.primary) : custom ? cardInk(custom, appearance.backgroundColor, appearance.customAccent, reading.textColor).primary : readingInk(reading.textColor, '#24344d', '#fff'), fontFamily: displayFont(reading, normalizeLook(appearance.look)).css, fontWeight: reading.weight === 'bold' ? 700 : undefined, letterSpacing: reading.spacing === 'relaxed' ? '.02em' : undefined, borderRadius: widget.style?.borderRadius ?? 10, borderWidth: widget.style?.borderWidth ?? 1}}>
+        style={{gridColumn: `${item.x + 1}/span ${item.width}`, gridRow: `${item.y + 1}/span ${item.height}`, background: scheme?.surface || (custom ? cardSurface(custom) : look?.background || '#24344d'), borderColor: look && !custom ? look.border : undefined, color: scheme ? readingInk(reading.textColor, scheme.focused, scheme.primary) : custom ? cardInk(custom, appearance.backgroundColor, appearance.customAccent, reading.textColor).primary : readingInk(reading.textColor, '#24344d', '#fff'), fontFamily: displayFont(reading, choices).css, fontWeight: reading.weight === 'bold' ? 700 : undefined, letterSpacing: reading.spacing === 'relaxed' ? '.02em' : undefined, borderRadius: widget.style?.borderRadius ?? choices.radius ?? 10, borderWidth: widget.style?.borderWidth ?? 1}}>
         <button type="button" className="widget-move" disabled={busy} aria-pressed={selected === item.id} aria-label={`Select or move ${label(widget)}`} onClick={() => select(item.id)}
           onPointerDown={(e) => start(e, original, false)} onPointerMove={move} onPointerUp={finish} onPointerCancel={cancel} onLostPointerCapture={cancel} onKeyDown={(e) => keyboard(e, original, false)}>
           <span className="widget-tile-label">{label(widget)}</span><small>{item.width} × {item.height}{widget.kind === 'poll' ? ` · ${votes(widget)} votes` : ''}</small>
