@@ -3,6 +3,7 @@ import {useEffect, useRef, useState} from 'react';
 import {ScrollView, StyleSheet, useWindowDimensions, View} from 'react-native';
 import {useAuth} from '../../../context/AuthContext';
 import {usePolls} from '../../../context/PollsContext';
+import {ACTIVITY_ENABLED} from '../../../config/features';
 import {getAvailableDashboardPolls, getPeopleSettings} from '../../../services/api';
 import type {AvailablePoll} from '../../../services/api';
 import type {PeopleSettings} from '../../../../../shared/src/people';
@@ -42,7 +43,7 @@ export default function WidgetCardSettings({onOpenPolls}: {onOpenPolls?: () => v
     let active = true;
     setPeople([]); setPolls([]); setLoadError(''); setLoading(true);
     if (!ready) return () => {active = false;};
-    void Promise.allSettled([getPeopleSettings(), getAvailableDashboardPolls()]).then(([peopleResult, pollResult]) => {
+    void Promise.allSettled([ACTIVITY_ENABLED ? getPeopleSettings() : {people: []}, getAvailableDashboardPolls()]).then(([peopleResult, pollResult]) => {
       if (!active) return;
       if (peopleResult.status === 'fulfilled') setPeople(peopleResult.value.people);
       if (pollResult.status === 'fulfilled') setPolls(pollResult.value);
@@ -55,7 +56,7 @@ export default function WidgetCardSettings({onOpenPolls}: {onOpenPolls?: () => v
   const labels = [...polls, ...Object.values(rounds).filter((round) => !polls.some((poll) => poll.id === round.id))];
   const label = (widget: Widget) => widgetLabel(widget, people, labels);
   const visible = layout.widgets.filter((widget) => widget.visible);
-  const hidden = layout.widgets.filter((widget) => !widget.visible);
+  const hidden = layout.widgets.filter((widget) => !widget.visible && (ACTIVITY_ENABLED || widget.kind !== 'activity'));
   const visibleCount = visible.length;
   const selected = layout.widgets.find((widget) => widget.id === selectedId && widget.visible);
   useEffect(() => {if (!selected) setSelectedId(null);}, [selected?.id]);
@@ -90,7 +91,7 @@ export default function WidgetCardSettings({onOpenPolls}: {onOpenPolls?: () => v
   const copy = {color: theme.colors.textSecondary};
   const preview = <View testID='live-dashboard-preview' style={[styles.livePreviewPanel, {alignSelf: 'flex-start', flexShrink: 0, width: previewWidth, borderColor: theme.colors.focusRing, backgroundColor: theme.colors.glassSurface}]}>
     <Text style={[styles.livePreviewTitle, {color: theme.colors.textPrimary}]}>Live dashboard preview</Text>
-    <Text style={[styles.livePreviewMeta, copy]}>{visibleCount} of {layout.widgets.length} cards shown</Text>
+    <Text style={[styles.livePreviewMeta, copy]}>{visibleCount} of {visibleCount + hidden.length} cards shown</Text>
     <LayoutPreview cards={appearance.cards} appearance={{...appearance, widgetLayout: layout}} label={label} selectedId={selected?.id} large/>
     <Text numberOfLines={2} style={[styles.livePreviewHint, copy]}>{selected ? `Adjusting: ${label(selected)}` : 'Choose a card to adjust.'}</Text>
   </View>;
@@ -206,7 +207,7 @@ export default function WidgetCardSettings({onOpenPolls}: {onOpenPolls?: () => v
           onSelect={(feed) => add({id: `feed_${Array.from({length: 32}, () => Math.floor(Math.random() * 16).toString(16)).join('')}`, kind: 'feed', feed: {...feed, itemCount: 5}, visible: true, size: 'standard'})}/>
         <Text style={[styles.description, copy, {marginBottom: 0}]}>Open a feed card to change its source. Use the companion site for custom URLs and titles.</Text>
       </>)}
-      {(['activity', 'poll'] as const).map((kind) => {
+      {(ACTIVITY_ENABLED ? ['activity', 'poll'] as const : ['poll'] as const).map((kind) => {
         const choices = available.filter((widget) => widget.kind === kind);
         return section(kind, kind === 'activity' ? 'Shared activity' : 'Polls', `${choices.length} available to add`, <>
           <Text style={[styles.description, copy, {marginBottom: 0}]}>{kind === 'activity' ? 'Add a card for someone sharing activity with you.' : 'Add a poll so people can join from your TV.'}</Text>

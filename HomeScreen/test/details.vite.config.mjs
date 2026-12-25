@@ -13,6 +13,7 @@ export default {
   }},
   plugins: [{name: 'detail-fixtures', enforce: 'pre', resolveId(id) {
     if (id === 'expo') return path.join(root, 'nativeModuleFixture.ts');
+    if (/\/config\/features$/.test(id)) return path.join(root, 'featuresFixture.ts');
     if (id === './speechDriver') return path.resolve(root, '../src/accessibility/speechDriver.web.ts');
     if (id === './narrationEnvironment') return path.resolve(root, '../src/accessibility/narrationEnvironment.web.ts');
     if (/\/(context\/(DashboardContext|AuthContext|PollsContext|PeopleContext|FeedsContext)|hooks\/(useWatchNext|useFavoriteApps)|theme\/ThemeContext|services\/(api|firebase))$/.test(id) || id === '@react-native-async-storage/async-storage') return path.join(root, 'detailFixture.ts');

@@ -1,6 +1,6 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {READY_LAYOUTS, rowLayoutCards, applyLayout, currentLayout} = require('../lib/utils/layouts');
+const {READY_LAYOUTS, rowLayoutCards, applyLayout, currentLayout, withoutActivity} = require('../lib/utils/layouts');
 const {validAppearance} = require('../lib/userAppearance');
 const {applyTheme} = require('../lib/utils/themes');
 const {DEFAULT_READING} = require('../lib/utils/reading');
@@ -68,4 +68,23 @@ test('moving any card ends the match with a ready-made layout', () => {
   assert.equal(currentLayout(next), 'kitchen');
   next.widgetLayout.grid.items[3].width = 3;
   assert.equal(currentLayout(next), null);
+});
+test('switching Activity off hides its cards everywhere without editing the saved design', () => {
+  const row = {...legacy, cards: legacy.cards.map((card) => ({...card, visible: true}))};
+  assert.equal(withoutActivity(legacy), legacy, 'Nothing to hide keeps the same object');
+  const cards = withoutActivity(row);
+  assert.equal(cards.cards.find((card) => card.id === 'activity').visible, false); assert.ok(validAppearance(cards));
+  assert.equal(row.cards.find((card) => card.id === 'activity').visible, true);
+  const grid = {version: 1, columns: 12, rows: 6, items: [{id: 'weather', x: 0, y: 0, width: 4, height: 2}, {id: 'activity', x: 4, y: 0, width: 4, height: 2}, {id: person.id, x: 8, y: 0, width: 4, height: 2}]};
+  const widgets = [...rowLayoutCards('wellness').map((card) => ({...card, kind: card.id, visible: ['weather', 'activity'].includes(card.id)})), person];
+  const mixed = {...legacy, layout: 'custom', widgetLayout: {version: 1, widgets, grid}}; const before = structuredClone(mixed);
+  const next = withoutActivity(mixed);
+  assert.deepEqual(next.widgetLayout.grid.items.map((item) => item.id), ['weather']); assert.deepEqual(shown(next), ['weather']);
+  assert.ok(validAppearance(next)); assert.deepEqual(mixed, before);
+  assert.equal(next.widgetLayout.widgets.length, widgets.length);
+});
+test('a design showing only Activity falls back to a full dashboard', () => {
+  const only = {...own, widgetLayout: {...own.widgetLayout, widgets: own.widgetLayout.widgets.map((widget) => ({...widget, visible: widget.kind === 'activity'}))}};
+  const next = withoutActivity(only);
+  assert.equal(currentLayout(next), 'balanced'); assert.ok(validAppearance(next));
 });

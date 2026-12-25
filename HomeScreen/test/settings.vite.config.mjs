@@ -13,6 +13,7 @@ export default {
   }},
   plugins: [{name: 'settings-fixtures', enforce: 'pre', resolveId(id) {
     if (/\/hooks\/useFavoriteApps$/.test(id)) return path.join(root, 'favoriteAppsFixture.tsx');
+    if (/\/config\/features$/.test(id)) return path.join(root, 'featuresFixture.ts');
     if (id === './speechDriver') return path.resolve(root, '../src/accessibility/speechDriver.web.ts');
     if (id === './narrationEnvironment') return path.resolve(root, '../src/accessibility/narrationEnvironment.web.ts');
     if (/\/theme\/useReadingFonts$/.test(id) || id === './useReadingFonts') return path.join(root, 'readingFontFixture.ts');

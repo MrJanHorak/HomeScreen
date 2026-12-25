@@ -3,6 +3,7 @@ import type {ReactNode} from 'react';
 import {AppState} from 'react-native';
 import type {PeopleActivityFeed} from '../../../shared/src/people';
 import {fetchPeopleActivity} from '../services/api';
+import {ACTIVITY_ENABLED} from '../config/features';
 import {useAuth} from './AuthContext';
 import {useRegion} from './RegionContext';
 import {localizeActivity} from '../helpers/regionFormat';
@@ -20,6 +21,7 @@ export function PeopleProvider({children}: {children: ReactNode}) {
     let expiry: ReturnType<typeof setTimeout> | undefined;
     let foreground = AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
     setPeople(EMPTY); setError(null);
+    if (!ACTIVITY_ENABLED) return;
     const refresh = async () => {
       if (!active || !foreground || busy || !user) return;
       busy = true; const controller = new AbortController(); request = controller;
