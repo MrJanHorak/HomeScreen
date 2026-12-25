@@ -11,6 +11,8 @@ import {normalizeReading} from '../../../server/functions/src/utils/reading';
 import type {ReadingPreference} from '../../../server/functions/src/utils/reading';
 import {displayFont, normalizeLook} from '../../../server/functions/src/utils/look';
 import type {Look} from '../../../server/functions/src/utils/look';
+import {rowLayoutCards} from '../../../server/functions/src/utils/layouts';
+import type {ReadyLayoutId} from '../../../server/functions/src/utils/layouts';
 import {applyTheme, clearCardStyles} from '../../../server/functions/src/utils/themes';
 import type {ThemeId} from '../../../server/functions/src/utils/themes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -31,8 +33,6 @@ import {
   CardId,
   DashboardAppearance,
   DEFAULT_APPEARANCE,
-  LAYOUTS,
-  LayoutId,
   normalizeAppearance,
 } from './appearance';
 import {
@@ -47,7 +47,7 @@ const ThemeContext = createContext<TVThemeType>(TVTheme);
 interface AppearanceContextValue {
   appearance: DashboardAppearance;
   ready: boolean;
-  selectLayout: (layout: Exclude<LayoutId, 'custom'>) => void;
+  selectLayout: (layout: ReadyLayoutId) => void;
   selectPalette: (palette: PaletteChoice) => void;
   setReadingPreference: (reading: ReadingPreference) => void;
   setLook: (changes: Partial<Look>) => void;
@@ -264,7 +264,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       ambientPhotos,
       selectLayout: (layout) =>
         setAppearance((current) => {
-          const cards = LAYOUTS[layout].cards.map((card) => ({...card}));
+          const cards = rowLayoutCards(layout);
           if (!current.widgetLayout) return {...current, layout, grid: null, cards};
           const base = widgetsFromLegacy(cards, null, current.cardStyles);
           const widgetLayout: WidgetLayout = {...base, widgets: [

@@ -13,7 +13,8 @@ import {createReadingEditor} from './readingEditor';
 import {normalizeAmbient} from './ambient/ambientPreferences';
 import {CARD_CORNERS, normalizeLook} from '../../../../functions/src/utils/look';
 import type {CardLook, Look} from '../../../../functions/src/utils/look';
-import {copyCards, normalizeAppearance, appearanceDifferences, LAYOUT_PRESETS, PALETTE_COLORS} from './appearanceModel';
+import {rowLayoutCards} from '../../../../functions/src/utils/layouts';
+import {normalizeAppearance, appearanceDifferences, PALETTE_COLORS} from './appearanceModel';
 import type {Appearance, Card, CardId} from './appearanceModel';
 import {APPEARANCE_EDITOR_TEMPLATE} from './appearanceTemplate';
 import {createAppearanceLibraryView} from './library/appearanceLibraryView';
@@ -435,7 +436,7 @@ export function createAppearanceEditor(
     const selected = layout.value as Appearance['layout'];
     appearance.layout = selected;
     if (selected !== 'custom') {
-      appearance.cards = copyCards(LAYOUT_PRESETS[selected]);
+      appearance.cards = rowLayoutCards(selected);
       if (appearance.grid) appearance.grid = gridFromCards(appearance.cards);
       appearance.layout = appearance.grid ? 'custom' : selected;
     }

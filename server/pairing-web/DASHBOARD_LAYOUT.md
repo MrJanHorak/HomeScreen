@@ -77,6 +77,11 @@ RGBA generation, and estimated-composite text contrast share
 surface, leaving text/artwork unaffected. The TV scopes foreground theme colors
 to the card; actual contrast at low opacity depends on the background photograph.
 
+The ready-made layouts live in [`layouts.ts`](../functions/src/utils/layouts.ts). They
+leave Activity out, because version 1 ships without it; the card stays available as a
+hidden choice, and layouts people already saved do not change. Wellness is parked
+there until Activity returns, and saved designs that name it still validate.
+
 Optional `appearance.look` holds decorative choices: `font`, `card` (glass, solid,
 outline, gradient or none), `radius` (0 to 32), `surface` (card color, used with the
 custom palette) and `blend` (second color of a solid background). `null` means the

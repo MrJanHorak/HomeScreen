@@ -4,7 +4,9 @@ import { View} from 'react-native';
 import {useAuth} from '../../../context/AuthContext';
 import {getSavedDashboardLayouts} from '../../../services/api';
 import {useAppearance, useTheme} from '../../../theme/ThemeContext';
-import {LAYOUTS, normalizeAppearance} from '../../../theme/appearance';
+import {normalizeAppearance} from '../../../theme/appearance';
+import {READY_LAYOUTS, rowLayoutCards} from '../../../../../server/functions/src/utils/layouts';
+import type {ReadyLayoutId} from '../../../../../server/functions/src/utils/layouts';
 import type {SavedDesign} from '../../../../../server/functions/src/utils/appearanceLibrary';
 import Option from './AppearanceOption';
 import LayoutPreview from './LayoutPreview';
@@ -30,10 +32,10 @@ export default function SavedLayoutSettings() {
   const copy = {color: theme.colors.textSecondary};
   return <>
     <View style={styles.options}>
-      {Object.entries(LAYOUTS).map(([id, preset]) => <Option key={id} label={preset.label} subtitle={preset.description}
-        preview={<LayoutPreview cards={preset.cards} appearance={{...appearance, widgetLayout: null, grid: null}}/>}
+      {(Object.entries(READY_LAYOUTS) as [ReadyLayoutId, typeof READY_LAYOUTS[ReadyLayoutId]][]).map(([id, preset]) => <Option key={id} label={preset.label} subtitle={preset.description}
+        preview={<LayoutPreview cards={rowLayoutCards(preset.rows)} appearance={{...appearance, widgetLayout: null, grid: null}}/>}
         selected={appearance.layout === id && !appearance.widgetLayout?.grid && !appearance.grid}
-        disabled={!ready} onPress={() => selectLayout(id as keyof typeof LAYOUTS)}/>) }
+        disabled={!ready} onPress={() => selectLayout(id)}/>) }
     </View>
     <Text style={[styles.heading, {color: theme.colors.textPrimary}]}>Saved companion layouts</Text>
     <Text style={[styles.description, copy]}>Saved designs from Dashboard Studio. Selecting one applies its cards, placement, colors, and background to your linked TVs.</Text>

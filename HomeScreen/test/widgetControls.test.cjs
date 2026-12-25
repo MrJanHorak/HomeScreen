@@ -85,7 +85,8 @@ test('free-layout placement and resizing reject overlaps and bounds and retain v
 
 test('add controls enforce row limits and keep unique bindings after hide/show', () => {
   const layout = editableWidgetLayout(DEFAULT_APPEARANCE);
-  const next = addDashboardWidget(addDashboardWidget(layout, poll), person);
+  const full = changeWidget(layout, 'activity', {type: 'visibility'}); // Activity starts hidden.
+  const next = addDashboardWidget(addDashboardWidget(full, poll), person);
   assert.ok(validWidgetLayout(next));
   assert.throws(() => addDashboardWidget(next, {...poll, id: `poll_${'d'.repeat(32)}`}), /eight cards/);
   assert.deepEqual(addDashboardWidget(next, poll), next);

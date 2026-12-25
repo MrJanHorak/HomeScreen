@@ -47,7 +47,7 @@ test('each card look draws its own surface, and focus stays obvious without a ca
   await open({card: 'solid', radius: 4}); await card.waitFor();
   assert.notEqual(await style('backgroundColor'), glass); assert.equal(await style('borderRadius'), '4px');
   await open({card: 'gradient'}); await card.waitFor();
-  assert.equal(await page.getByTestId('gradient-fill').count(), 6);
+  assert.equal(await page.getByTestId('gradient-fill').count(), 5);
   await open({card: 'none'}); await card.waitFor();
   assert.equal(await style('backgroundColor'), 'rgba(0, 0, 0, 0)');
   await card.focus(); await page.waitForTimeout(400);

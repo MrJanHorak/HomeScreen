@@ -6,6 +6,7 @@ import type { PaletteChoice } from './tvTheme';
 import { normalizeHexColor } from './tvTheme';
 import { DASHBOARD_CARD_IDS, validGrid } from '../../../server/functions/src/utils/dashboardLayout';
 import type { DashboardGridLayout } from '../../../server/functions/src/utils/dashboardLayout';
+import { rowLayoutCards } from '../../../server/functions/src/utils/layouts';
 import { validCardStyles } from '../../../server/functions/src/utils/cardStyle';
 import type { CardStyles } from '../../../server/functions/src/utils/cardStyle';
 import {validWidgetLayout} from '../../../server/functions/src/utils/widgets';
@@ -93,60 +94,6 @@ export const CARD_LABELS: Record<CardId, string> = {
   todo: 'Tasks',
 };
 
-export const LAYOUTS: Record<
-  Exclude<LayoutId, 'custom'>,
-  { label: string; description: string; cards: CardPreference[] }
-> = {
-  balanced: {
-    label: 'Balanced',
-    description: 'All six cards, with the schedule prominent.',
-    cards: [
-      { id: 'weather', visible: true, size: 'standard' },
-      { id: 'schedule', visible: true, size: 'wide' },
-      { id: 'activity', visible: true, size: 'standard' },
-      { id: 'media', visible: true, size: 'standard' },
-      { id: 'meal', visible: true, size: 'standard' },
-      { id: 'todo', visible: true, size: 'standard' },
-    ],
-  },
-  agenda: {
-    label: 'Agenda',
-    description: 'Schedule and tasks first.',
-    cards: [
-      { id: 'schedule', visible: true, size: 'wide' },
-      { id: 'todo', visible: true, size: 'wide' },
-      { id: 'weather', visible: true, size: 'standard' },
-      { id: 'activity', visible: true, size: 'standard' },
-      { id: 'meal', visible: true, size: 'standard' },
-      { id: 'media', visible: false, size: 'standard' },
-    ],
-  },
-  wellness: {
-    label: 'Wellness',
-    description: 'Activity and weather first.',
-    cards: [
-      { id: 'activity', visible: true, size: 'wide' },
-      { id: 'weather', visible: true, size: 'wide' },
-      { id: 'schedule', visible: true, size: 'standard' },
-      { id: 'todo', visible: true, size: 'standard' },
-      { id: 'meal', visible: true, size: 'standard' },
-      { id: 'media', visible: false, size: 'standard' },
-    ],
-  },
-  calm: {
-    label: 'Calm',
-    description: 'Four roomy cards with less to scan.',
-    cards: [
-      { id: 'weather', visible: true, size: 'standard' },
-      { id: 'schedule', visible: true, size: 'wide' },
-      { id: 'activity', visible: true, size: 'standard' },
-      { id: 'todo', visible: true, size: 'wide' },
-      { id: 'meal', visible: false, size: 'standard' },
-      { id: 'media', visible: false, size: 'standard' },
-    ],
-  },
-};
-
 export const DEFAULT_APPEARANCE: DashboardAppearance = {
   reading: DEFAULT_READING,
   look: DEFAULT_LOOK,
@@ -156,7 +103,7 @@ export const DEFAULT_APPEARANCE: DashboardAppearance = {
   background: 'photo',
   backgroundColor: '#0F172A',
   backgroundZoom: DEFAULT_PHOTO_ZOOM,
-  cards: LAYOUTS.balanced.cards,
+  cards: rowLayoutCards('balanced'),
   grid: null,
   cardStyles: {},
   ambient: DEFAULT_AMBIENT,
@@ -217,7 +164,7 @@ export function normalizeAppearance(value: unknown): DashboardAppearance {
       });
     }
   }
-  for (const item of LAYOUTS.balanced.cards) {
+  for (const item of DEFAULT_APPEARANCE.cards) {
     if (!seen.has(item.id)) cards.push({ ...item });
   }
   if (!cards.some((card) => card.visible)) cards[0].visible = true;
