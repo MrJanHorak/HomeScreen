@@ -22,6 +22,7 @@ export function formatWeatherRange(weather?: Weather | null): string {
 }
 
 export function formatWeatherObservation(weather: Weather, hour12 = true): string {
+  if (weather.provider === 'met') return 'Forecast for this hour, not a measurement';
   const observed = Date.parse(weather.observedAt || '');
   if (!Number.isFinite(observed)) return 'Observation time unavailable';
   const shifted = new Date(observed + (weather.timezoneOffset || 0) * 1000);
@@ -33,7 +34,7 @@ export function formatWeatherObservation(weather: Weather, hour12 = true): strin
 export function formatResolvedWeatherLocation(weather: Weather): string {
   const resolved = weather.resolvedLocation;
   if (!resolved) return '';
-  return `OpenWeather: ${resolved.name}${resolved.country ? `, ${resolved.country}` : ''} (${resolved.lat.toFixed(3)}, ${resolved.lon.toFixed(3)})`;
+  return `${weather.provider === 'met' ? 'MET Norway' : 'OpenWeather'}: ${resolved.name}${resolved.country ? `, ${resolved.country}` : ''} (${resolved.lat.toFixed(3)}, ${resolved.lon.toFixed(3)})`;
 }
 
 export const formatHighLow = (high: number, low: number) => {

@@ -17,6 +17,16 @@ test('failed, legacy and older weather cannot overwrite newer usable conditions'
   assert.equal(preferWeather({temp: '--', condition: 'Unavailable'}, weather), weather);
 });
 
+test('the backup provider replaces older weather although it has no observation time, and gives way again', () => {
+  const backup = {temp: '50°', condition: 'Rain', provider: 'met', fetchedAt: '2026-10-17T23:00:00Z'};
+  assert.equal(preferWeather(weather, backup), backup);
+  assert.equal(preferWeather(backup, weather), backup, 'An older summary does not undo it');
+  const back = {...weather, provider: 'openweather', observedAt: '2026-10-17T22:55:00Z', fetchedAt: '2026-10-17T23:45:00Z'};
+  assert.equal(preferWeather(backup, back), back);
+  assert.match(formatWeatherObservation(backup), /not a measurement/);
+  assert.match(formatResolvedWeatherLocation({...backup, resolvedLocation: {name: 'Harlem', lat: 33, lon: -82}}), /^MET Norway: Harlem/);
+});
+
 test('unverified legacy H/L is hidden and a future sample range has an honest label', () => {
   assert.equal(formatWeatherRange(weather), '');
   assert.equal(formatWeatherRange({...weather, highLowPeriod: 'rest_of_day'}), 'Rest of day H 65° · L 43°');
