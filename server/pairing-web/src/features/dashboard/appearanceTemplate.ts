@@ -18,10 +18,9 @@ export const APPEARANCE_EDITOR_TEMPLATE = `
         </div>
         <div class="studio-controls">
           <details class="studio-section" open><summary>Themes</summary><div class="studio-section-body" id="theme-picker"></div></details>
+          <details class="studio-section" open><summary>Ready-made layouts</summary><div class="studio-section-body" id="layout-picker"></div></details>
           <details class="studio-section" open><summary>Layout & cards</summary><div class="studio-section-body">
             <div id="legacy-layout-controls">
-            <label class="field-label" for="layout-select">STARTING LAYOUT</label>
-            <select id="layout-select"><option value="balanced">Balanced</option><option value="agenda">Agenda</option><option value="wellness" hidden>Wellness</option><option value="calm">Calm</option><option value="custom">Custom</option></select>
             <label class="field-label" for="layout-mode">ARRANGEMENT</label>
             <select id="layout-mode"><option value="rows">Automatic rows</option><option value="grid">Free layout</option></select>
             <p id="cards-hint" class="field-hint">Drag to reorder, or use the arrow buttons. Wide cards take twice the row space.</p>

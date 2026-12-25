@@ -229,17 +229,49 @@ test('card looks, corners and fonts preview, undo and publish without touching t
   assert.deepEqual(state.appearance.look, {font: 'fredoka', card: 'outline', radius: 4, surface: null, blend: null});
   assert.deepEqual(state.appearance.widgetLayout, widgetAppearance().widgetLayout);
 });
+for (const width of [390, 1440]) test(`ready-made layouts work with polls and older designs at ${width}px`, async (t) => {
+  const appearance = widgetAppearance();
+  const {page, state, waitIdle} = await setup(t, {appearance}, {viewport: {width, height: 1000}});
+  const card = (id) => page.locator(`[data-layout="${id}"]`);
+  const shown = () => page.locator('.widget-canvas .widget-tile').count();
+  assert.equal(await page.locator('[data-layout]').count(), 9);
+  assert.equal(await page.locator('[data-layout][aria-pressed=true]').count(), 0);
+  await card('movie').click();
+  assert.equal(await card('movie').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator(`.widget-canvas [data-widget-id="${pollId}"]`).count(), 1);
+  assert.equal(await shown(), 4);
+  await page.locator('#appearance-undo').click();
+  assert.equal(await shown(), 3); assert.equal(await page.locator('[data-layout][aria-pressed=true]').count(), 0);
+  await card('kitchen').click();
+  if (process.env.STUDIO_SCREENSHOT_DIR) await page.locator('#layout-picker').screenshot({path: `${process.env.STUDIO_SCREENSHOT_DIR}/layouts-companion-${width}.png`});
+  await page.waitForFunction(() => document.querySelector('#draft-status').textContent.startsWith('Draft saved to your account')); await waitIdle();
+  assert.equal(state.publishes, 0);
+  await page.getByRole('button', {name: /Save to TV/}).click();
+  await page.waitForFunction(() => document.querySelector('#draft-status').textContent === 'No unpublished draft.');
+  assert.equal(state.appearance.layout, 'custom'); assert.equal(state.appearance.palette, base.palette);
+  assert.deepEqual(state.appearance.widgetLayout.grid.items.map((item) => item.id), ['meal', 'todo', 'schedule', 'weather']);
+  assert.equal(state.appearance.widgetLayout.widgets.find((widget) => widget.id === pollId).visible, false);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+});
+test('a design saved before widgets existed can use every ready-made layout', async (t) => {
+  const {page} = await setup(t);
+  for (const id of ['calendar', 'photo', 'side', 'paper', 'agenda', 'balanced']) {
+    await page.locator(`[data-layout="${id}"]`).click();
+    assert.equal(await page.locator(`[data-layout="${id}"]`).getAttribute('aria-pressed'), 'true', id);
+  }
+  assert.equal(await page.locator('.widget-canvas .widget-tile').count(), 5);
+});
 for (const width of [390, 1440]) test(`a theme edits only the draft look, can be undone, and publishes at ${width}px`, async (t) => {
   const appearance = widgetAppearance();
   appearance.widgetLayout.widgets[0].style = {backgroundColor: '#112233', opacity: 1};
   const {page, state, waitIdle} = await setup(t, {appearance}, {viewport: {width, height: 1000}});
   const theme = (id) => page.locator(`[data-theme="${id}"]`);
-  assert.equal(await page.locator('.theme-card').count(), 6);
+  assert.equal(await page.locator('[data-theme]').count(), 6);
   await theme('garden').click();
   assert.equal(await theme('garden').getAttribute('aria-pressed'), 'true');
   assert.match(await page.locator('.widget-canvas').evaluate((el) => getComputedStyle(el).backgroundImage), /linear-gradient/);
   await page.locator('#appearance-undo').click();
-  assert.equal(await page.locator('.theme-card[aria-pressed=true]').count(), 0);
+  assert.equal(await page.locator('[data-theme][aria-pressed=true]').count(), 0);
   await theme('playroom').click();
   assert.match(await page.locator('#theme-styled p').textContent(), /1 card has its own style/);
   await page.locator('#theme-follow').click();

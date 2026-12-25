@@ -172,8 +172,8 @@ TV colors/backgrounds and ambient settings preserve the grid. TV row arrangement
 controls are disabled while it is active and point users to the companion QR.
 Choosing a row layout or restoring defaults switches back to rows; the other
 ready-made layouts use the grid.
-Choosing a companion starting preset resets the current arrangement while
-preserving the selected rows/free-layout mode.
+The companion's **Ready-made layouts** use the same definitions, work with every design,
+and edit the draft, so Undo restores the previous arrangement.
 
 ## API and concurrent edits
 
