@@ -177,6 +177,11 @@ function luminance(hex: string): number {
   return red * 0.2126 + green * 0.7152 + blue * 0.0722;
 }
 
+/** Translucent highlight in the current accent color, for focused and selected surfaces. */
+export function accentTint(theme: TVThemeType, alpha: number): string {
+  return `rgba(${rgb(theme.colors.focusRing).join(', ')}, ${alpha})`;
+}
+
 export function displayAccentColor(hex: string): string {
   let result = hex;
   const backdrop = luminance('#0F172A');

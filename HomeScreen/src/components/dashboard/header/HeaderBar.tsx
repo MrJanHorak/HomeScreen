@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useGreeting } from './useGreeting';
 import { useCurrentDateTime } from './useCurrentDateTime';
 import { useTheme } from '../../../theme/ThemeContext';
+import {accentTint} from '../../../theme/tvTheme';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import useCompactTVLayout from '../../../hooks/useCompactTVLayout';
 import {useRememberedFocus} from '../../../navigation/ScreenFocus';
@@ -54,7 +55,7 @@ export default function HeaderBar({ onOpenSettings }: { onOpenSettings: () => vo
           style={[
             styles.settingsButton,
             compact && styles.compactSettingsButton,
-            settingsFocused && [styles.settingsButtonFocused, { borderColor: theme.colors.focusRing }],
+            settingsFocused && [styles.settingsButtonFocused, { borderColor: theme.colors.focusRing, backgroundColor: accentTint(theme, 0.25) }],
           ]}
         >
           <MaterialCommunityIcons
@@ -145,7 +146,6 @@ const styles = StyleSheet.create({
     }),
   },
   settingsButtonFocused: {
-    backgroundColor: 'rgba(56, 189, 248, 0.25)',
     transform: [{ scale: 1.06 }],
   },
   compactHeader: { marginBottom: 8 },

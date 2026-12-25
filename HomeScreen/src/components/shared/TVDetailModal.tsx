@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import {Modal, View, StyleSheet, Platform, BackHandler, useWindowDimensions} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
+import {accentTint} from '../../theme/tvTheme';
 import {DetailBackContext, DetailFrameContext} from './DetailLayout';
 import {useMotion} from '../../accessibility/MotionContext';
 
@@ -114,7 +115,7 @@ export default function TVDetailModal({
                   {
                     backgroundColor: iconColor
                       ? `${iconColor}22`
-                      : 'rgba(56, 189, 248, 0.15)',
+                      : accentTint(theme, 0.15),
                   },
                 ]}
               >
@@ -149,10 +150,11 @@ export default function TVDetailModal({
               onPress={handleBack}
               style={[
                 styles.closeButton,
-                closeFocused && [
-                  styles.closeButtonFocused,
-                  { borderColor: theme.colors.focusRing },
-                ],
+                closeFocused && {
+                  borderColor: theme.colors.focusRing,
+                  backgroundColor: accentTint(theme, 0.25),
+                  ...(Platform.OS === 'web' && {boxShadow: `0 0 20px ${accentTint(theme, 0.4)}`}),
+                },
               ]}
             >
               <MaterialCommunityIcons
@@ -282,14 +284,6 @@ const styles = StyleSheet.create({
       web: {
         cursor: 'pointer',
         transition: 'all 0.15s ease',
-      } as any,
-    }),
-  },
-  closeButtonFocused: {
-    backgroundColor: 'rgba(56, 189, 248, 0.25)',
-    ...Platform.select({
-      web: {
-        boxShadow: '0 0 20px rgba(56, 189, 248, 0.4)',
       } as any,
     }),
   },

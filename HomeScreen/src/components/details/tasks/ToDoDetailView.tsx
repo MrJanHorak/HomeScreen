@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import {View, StyleSheet, ScrollView, Platform} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../../theme/ThemeContext';
+import {accentTint} from '../../../theme/tvTheme';
 import { useDashboard } from '../../../context/DashboardContext';
 import {useDetailLayout} from '../../shared/DetailLayout';
 import {dashboardSourceNotice} from '../../../services/dashboardSourceNotice';
@@ -42,7 +43,7 @@ export default function ToDoDetailView() {
               styles.filterPill,
               filter === 'all' && [
                 styles.activeFilterPill,
-                { borderColor: theme.colors.focusRing, backgroundColor: 'rgba(56, 189, 248, 0.15)' },
+                { borderColor: theme.colors.focusRing, backgroundColor: accentTint(theme, 0.15) },
               ],
             ]}
           >
@@ -58,7 +59,7 @@ export default function ToDoDetailView() {
               styles.filterPill,
               filter === 'pending' && [
                 styles.activeFilterPill,
-                { borderColor: theme.colors.focusRing, backgroundColor: 'rgba(56, 189, 248, 0.15)' },
+                { borderColor: theme.colors.focusRing, backgroundColor: accentTint(theme, 0.15) },
               ],
             ]}
           >
@@ -74,7 +75,7 @@ export default function ToDoDetailView() {
               styles.filterPill,
               filter === 'completed' && [
                 styles.activeFilterPill,
-                { borderColor: theme.colors.focusRing, backgroundColor: 'rgba(56, 189, 248, 0.15)' },
+                { borderColor: theme.colors.focusRing, backgroundColor: accentTint(theme, 0.15) },
               ],
             ]}
           >
@@ -84,7 +85,7 @@ export default function ToDoDetailView() {
           </Pressable>
         </View>
 
-        <View style={styles.statsBadge}>
+        <View style={[styles.statsBadge, {backgroundColor: accentTint(theme, 0.1)}]}>
           <Text style={[styles.statsBadgeText, { color: theme.colors.focusRing }]}>
             {uncertain ? 'Tasks awaiting refresh' : pendingCount === 0 ? '🎉 All tasks done!' : `${pendingCount} tasks remaining`}
           </Text>
@@ -189,7 +190,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,
-    backgroundColor: 'rgba(56, 189, 248, 0.1)',
   },
   statsBadgeText: {
     fontSize: 13,

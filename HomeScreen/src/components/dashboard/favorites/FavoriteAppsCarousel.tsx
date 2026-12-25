@@ -5,6 +5,7 @@ import {Image, ScrollView, StyleSheet, View} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFavoriteApps } from '../../../hooks/useFavoriteApps';
 import { useTheme } from '../../../theme/ThemeContext';
+import {accentTint} from '../../../theme/tvTheme';
 import useCompactTVLayout from '../../../hooks/useCompactTVLayout';
 import {useMotion} from '../../../accessibility/MotionContext';
 import {useRememberedFocus} from '../../../navigation/ScreenFocus';
@@ -86,7 +87,7 @@ export default function FavoriteAppsCarousel() {
                 compact && styles.compactTile,
                 { width: tileWidth, borderColor: focused === app.packageName
                   ? theme.colors.focusRing : theme.colors.glassBorder },
-                focused === app.packageName && styles.focusedTile,
+                focused === app.packageName && [styles.focusedTile, {backgroundColor: accentTint(theme, 0.2)}],
                 focused === app.packageName && reduced && {transform: [{scale: 1}]},
               ]}
             >
@@ -124,7 +125,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   compactTile: { height: 58, borderRadius: 9 },
-  focusedTile: { backgroundColor: 'rgba(56, 189, 248, 0.2)', transform: [{ scale: 1.04 }] },
+  focusedTile: { transform: [{ scale: 1.04 }] },
   image: { width: '94%', height: '90%' },
   fallback: { fontSize: 15, fontWeight: '700', textAlign: 'center', paddingHorizontal: 6 },
 });

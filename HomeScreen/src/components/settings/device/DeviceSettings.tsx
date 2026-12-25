@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import {View, StyleSheet, Platform} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../../theme/ThemeContext';
+import {accentTint} from '../../../theme/tvTheme';
 import { useAuth } from '../../../context/AuthContext';
 import { useDashboard } from '../../../context/DashboardContext';
 import { useControlFocus } from '../../../hooks/useControlFocus';
@@ -77,7 +78,7 @@ export default function DeviceSettings() {
             styles.actionBtn,
             {
               borderColor: theme.colors.focusRing,
-              backgroundColor: 'rgba(56, 189, 248, 0.15)',
+              backgroundColor: accentTint(theme, 0.15),
             },
             pressed && { opacity: 0.8 },
             focusStyle('refresh'),

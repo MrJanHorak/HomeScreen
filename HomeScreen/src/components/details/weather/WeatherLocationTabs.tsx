@@ -4,6 +4,7 @@ import {ScrollView, StyleSheet, View} from 'react-native';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import type {SavedLocation, Weather} from '../../../../../shared/src/types';
 import {useTheme} from '../../../theme/ThemeContext';
+import {accentTint} from '../../../theme/tvTheme';
 import {useControlFocus} from '../../../hooks/useControlFocus';
 import {useDetailLayout} from '../../shared/DetailLayout';
 
@@ -34,7 +35,7 @@ export default function WeatherLocationTabs({locations, activeId, getWeather, on
               onPress={() => onSelect(location)}
               style={[
                 styles.tab,
-                selected && {borderColor: theme.colors.focusRing, backgroundColor: 'rgba(56, 189, 248, 0.16)'},
+                selected && {borderColor: theme.colors.focusRing, backgroundColor: accentTint(theme, 0.16)},
                 focusStyle(location.id),
               ]}
             >
