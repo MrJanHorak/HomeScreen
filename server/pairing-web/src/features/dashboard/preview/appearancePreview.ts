@@ -1,6 +1,7 @@
 import {cardInk, cardSurface} from '../../../../../functions/src/utils/cardStyle';
 import {CARD_LABELS, PALETTE_COLORS} from '../appearanceModel';
 import type {Appearance, Card, CardId} from '../appearanceModel';
+import {displayFont, normalizeLook} from '../../../../../functions/src/utils/look';
 import {requiredElement} from '../../../shared/dom';
 import {normalizeReading, readingColors, readingInk} from '../../../../../functions/src/utils/reading';
 
@@ -53,7 +54,7 @@ export function createAppearancePreview(root: HTMLElement): AppearancePreview {
       const color = ink?.primary || readingInk(reading.textColor, scheme?.focused || '#334155', scheme?.primary || '#FFFFFF');
       tile.style.setProperty('--card-ink', color);
       tile.style.color = color;
-      tile.style.fontFamily = reading.font === 'opendyslexic' ? 'OpenDyslexic, sans-serif' : '';
+      tile.style.fontFamily = displayFont(reading, normalizeLook(appearance.look)).css;
       tile.style.letterSpacing = reading.spacing === 'relaxed' ? '.02em' : '';
     });
   }

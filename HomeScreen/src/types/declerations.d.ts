@@ -13,3 +13,7 @@ declare module '*.otf' {
   const value: string | number;
   export default value;
 }
+declare module '*.ttf' {
+  const value: string | number;
+  export default value;
+}

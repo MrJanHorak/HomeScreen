@@ -3,13 +3,14 @@ import {useSyncExternalStore} from 'react';
 import type {CalendarEvent} from '../../shared/src/types';
 import {DEFAULT_APPEARANCE} from '../src/theme/appearance';
 import {DYSLEXIA_READING} from '../../server/functions/src/utils/reading';
+import {normalizeLook} from '../../server/functions/src/utils/look';
 import './readingFixture.css';
 export * from './settingsFixture';
 const noop = () => {};
 const params = new URLSearchParams(location.search);
-const appearance = {...DEFAULT_APPEARANCE, ...(params.has('reading') && {reading: DYSLEXIA_READING})};
-export const useTheme = () => ({...themeForPalette(appearance.palette, appearance.customAccent, appearance.backgroundColor, appearance.background, appearance.reading), fontsReady: true, fontError: null});
-export const useAppearance = () => ({appearance, ready: true, setReadingPreference: noop, selectLayout: noop, selectPalette: noop,
+const appearance = {...DEFAULT_APPEARANCE, look: normalizeLook({font: params.get('font')}), ...(params.has('reading') && {reading: DYSLEXIA_READING})};
+export const useTheme = () => ({...themeForPalette(appearance.palette, appearance.customAccent, appearance.backgroundColor, appearance.background, appearance.reading, appearance.look), fontsReady: true, fontError: null});
+export const useAppearance = () => ({appearance, ready: true, setReadingPreference: noop, setLook: noop, selectLayout: noop, selectPalette: noop,
   setCustomAccent: noop, setBackground: noop, setBackgroundColor: noop, photoDataUrl: null, ambientPhotos: [],
   setGooglePhotos: noop, setAmbientPreference: noop, moveCard: noop, toggleCard: noop, toggleCardSize: noop,
   resetAppearance: noop, setWidgetLayout: noop, applySavedLayout: noop});

@@ -210,6 +210,7 @@ function themeSetup({diskFails = false} = {}) {
     react, 'react/jsx-runtime': {jsx: (_type, props) => props},
     './useReadingFonts': () => [true, null],
     '../../../server/functions/src/utils/reading': {normalizeReading: (value) => value},
+    '../../../server/functions/src/utils/look': {normalizeLook: (value) => value, displayFont: () => ({native: null})},
     '../../../server/functions/src/utils/widgets': {},
     '@react-native-async-storage/async-storage': {
       getItem: async () => {if (diskFails) throw new Error('Disk unavailable'); return JSON.stringify(local);},

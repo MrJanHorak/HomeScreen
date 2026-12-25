@@ -14,7 +14,7 @@ export default function FeedDashboardCard({widget, width, height}: {widget: Widg
   const {feeds, loading, offline} = useFeeds(); const result = feeds[widget.feed?.url || ''];
   const theme = useTheme(); const now = useTVClock(); const scale = useCompactTVLayout() ? 1 : 1.4;
   const articles = (result?.articles || []).slice(0, widget.feed?.itemCount || 5);
-  const key = JSON.stringify([width, scale, theme.reading, theme.fontsReady, articles.map((article) => article.title)]);
+  const key = JSON.stringify([width, scale, theme.reading, theme.look, theme.fontsReady, articles.map((article) => article.title)]);
   const [measurement, setMeasurement] = useState<{key: string; heights: number[]}>({key: '', heights: []});
   const plan = feedCardLayout(width, height, scale, articles.length, measurement.key === key ? measurement.heights : []);
   const stale = offline || result?.stale || !!result && now - result.updatedAtMs >= 30 * 60000;

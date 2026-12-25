@@ -10,6 +10,7 @@ import {createPhotoGallery} from './photos/photoGallery';
 import {createAmbientEditor} from './ambient/ambientEditor';
 import {createReadingEditor} from './readingEditor';
 import {normalizeAmbient} from './ambient/ambientPreferences';
+import {normalizeLook} from '../../../../functions/src/utils/look';
 import {copyCards, normalizeAppearance, appearanceDifferences, LAYOUT_PRESETS, PALETTE_COLORS} from './appearanceModel';
 import type {Appearance, Card, CardId} from './appearanceModel';
 import {APPEARANCE_EDITOR_TEMPLATE} from './appearanceTemplate';
@@ -56,8 +57,9 @@ export function createAppearanceEditor(
   const backgroundColor = getElement<HTMLInputElement>('#background-color');
   const backgroundZoom = getElement<HTMLInputElement>('#background-zoom');
   const preview = createAppearancePreview(root);
-  const readingEditor = createReadingEditor(getElement('#reading-editor'), (reading) => {
+  const readingEditor = createReadingEditor(getElement('#reading-editor'), (reading, font) => {
     appearance.reading = reading;
+    appearance.look = {...normalizeLook(appearance.look), font};
     render();
   });
   const libraryView = createAppearanceLibraryView(root, {
@@ -207,7 +209,7 @@ export function createAppearanceEditor(
     render();
   }
   function render() {
-    readingEditor.render(appearance.reading, busy);
+    readingEditor.render(appearance.reading, appearance.look, busy);
     ambientEditor.render(normalizeAmbient(appearance.ambient), busy);
     content.hidden = !loaded;
     if (!loaded) return;

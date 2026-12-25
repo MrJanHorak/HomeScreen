@@ -1,5 +1,7 @@
 import {DEFAULT_READING, readingColors, readingInk} from '../../../server/functions/src/utils/reading';
 import type {ReadingPreference} from '../../../server/functions/src/utils/reading';
+import {DEFAULT_LOOK} from '../../../server/functions/src/utils/look';
+import type {Look} from '../../../server/functions/src/utils/look';
 
 export const colors = {
   // Backgrounds
@@ -74,6 +76,7 @@ export const tvAnimation = {
 
 export const TVTheme = {
   reading: DEFAULT_READING,
+  look: DEFAULT_LOOK,
   fontsReady: false,
   fontError: false,
   colors,
@@ -209,6 +212,7 @@ export function themeForPalette(
   backgroundColor = '#0F172A',
   backgroundMode: 'photo' | 'solid' | 'google-photo' = 'photo',
   reading: ReadingPreference = DEFAULT_READING,
+  look: Look = DEFAULT_LOOK,
 ): TVThemeType {
   const paletteColors = palette === 'custom' ? {} : PALETTES[palette].colors;
   const result: TVThemeType['colors'] = { ...colors, ...paletteColors };
@@ -238,5 +242,5 @@ export function themeForPalette(
   result.textPrimary = ink;
   result.textFocused = ink;
   if (reading.textColor) result.textSecondary = ink;
-  return { ...TVTheme, reading, colors: result };
+  return { ...TVTheme, reading, look, colors: result };
 }

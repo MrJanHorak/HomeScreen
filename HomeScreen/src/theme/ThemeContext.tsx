@@ -9,6 +9,8 @@ import React, {
 import useReadingFonts from './useReadingFonts';
 import {normalizeReading} from '../../../server/functions/src/utils/reading';
 import type {ReadingPreference} from '../../../server/functions/src/utils/reading';
+import {displayFont, normalizeLook} from '../../../server/functions/src/utils/look';
+import type {Look} from '../../../server/functions/src/utils/look';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {markStartup} from '../services/startupTiming';
 import { AppState, Platform } from 'react-native';
@@ -46,6 +48,7 @@ interface AppearanceContextValue {
   selectLayout: (layout: Exclude<LayoutId, 'custom'>) => void;
   selectPalette: (palette: PaletteChoice) => void;
   setReadingPreference: (reading: ReadingPreference) => void;
+  setLook: (changes: Partial<Look>) => void;
   setCustomAccent: (accent: string) => void;
   setBackground: (background: DashboardAppearance['background']) => void;
   setBackgroundColor: (color: string) => void;
@@ -64,11 +67,13 @@ interface AppearanceContextValue {
 const AppearanceContext = createContext<AppearanceContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [fontsReady, fontError] = useReadingFonts();
   const { user } = useAuth();
   const uid = user?.uid ?? null;
   const [appearance, setAppearance] =
     useState<DashboardAppearance>(DEFAULT_APPEARANCE);
+  const [fontsReady, fontError] = useReadingFonts(
+    displayFont(normalizeReading(appearance.reading), normalizeLook(appearance.look)).native,
+  );
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [ambientPhotos, setAmbientPhotos] = useState<SelectedPhoto[]>([]);
   const photoRevision = useRef(-1);
@@ -265,6 +270,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           return {...current, layout, widgetLayout, ...legacyWidgetProjection(widgetLayout)};
         }),
       setReadingPreference: (reading) => setAppearance((current) => ({...current, reading: normalizeReading(reading)})),
+      setLook: (changes) => setAppearance((current) => ({...current, look: normalizeLook({...current.look, ...changes})})),
       selectPalette: (palette) =>
         setAppearance((current) => ({ ...current, palette })),
       setCustomAccent: (customAccent) =>
@@ -356,9 +362,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         appearance.backgroundColor,
         appearance.background,
         normalizeReading(appearance.reading),
+        normalizeLook(appearance.look),
       ), fontsReady, fontError: Boolean(fontError)}),
     [
-      fontsReady, fontError, appearance.reading,
+      fontsReady, fontError, appearance.reading, appearance.look,
       appearance.palette,
       appearance.customAccent,
       appearance.backgroundColor,
