@@ -269,4 +269,12 @@ The [companion roadmap](../server/pairing-web/COMPANION_ROADMAP.md) and [project
 
 ## Asset credits and license
 
-The dashboard background photograph is by [Jonatan Pie](https://unsplash.com/@r3dmax) on [Unsplash](https://unsplash.com/photos/silhouette-of-off-road-car-h8nxGssjQXs). Sample TV and movie artwork is used for development and remains subject to the rights of its respective owners; [TMDB](https://www.themoviedb.org/) is one source of prototype artwork. Third-party assets retain their own terms. This repository is currently a personal development project; see [LICENSE](LICENSE) for the app's license text.
+Weather data is provided by [OpenWeather](https://openweathermap.org/). Images in `assets/media`:
+
+| File | Used for | Source |
+| --- | --- | --- |
+| `wp8860764`, `wp8860783`, `wp8860799` | Default background and ambient photos | A wallpaper site; the original photographers and licences are **not recorded**. Replace before a public release. |
+| `jonatan-pie-h8nxGssjQXs-unsplash.jpg` | Not used yet | [Jonatan Pie](https://unsplash.com/@r3dmax) on [Unsplash](https://unsplash.com/photos/silhouette-of-off-road-car-h8nxGssjQXs) |
+| `heic1518a.jpg`, `heic1520a.jpg` | Not used yet | ESA/Hubble & NASA, from [esahubble.org](https://esahubble.org), credit required |
+
+Third-party assets retain their own terms. This repository is currently a personal development project; see [LICENSE](LICENSE) for the app's license text.

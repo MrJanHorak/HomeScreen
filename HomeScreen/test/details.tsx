@@ -6,7 +6,7 @@ import ActivityDetailView from '../src/components/details/activity/ActivityDetai
 import MealDetailView from '../src/components/details/meals/MealDetailView';
 import ScheduleDetailView from '../src/components/details/schedule/ScheduleDetailView';
 import ToDoDetailView from '../src/components/details/tasks/ToDoDetailView';
-import {AndroidWatchDetail} from '../src/components/details/media/MediaDetailView';
+import AndroidWatchDetail from '../src/components/details/media/MediaDetailView';
 import PollDetailView from '../src/components/details/polls/PollDetailView';
 import SettingsDetailView from '../src/components/settings/SettingsDetailView';
 import {NarrationProvider} from '../src/accessibility/NarrationContext';

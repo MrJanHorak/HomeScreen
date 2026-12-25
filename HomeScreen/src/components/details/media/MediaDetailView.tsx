@@ -5,126 +5,12 @@ import {View, StyleSheet, ScrollView, Platform, Modal} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../../theme/ThemeContext';
 import {accentTint} from '../../../theme/tvTheme';
-import { mockContinueWatching } from '../../../data/mockData';
 import { useWatchNext } from '../../../hooks/useWatchNext';
 import type { WatchNextItem } from '../../../hooks/useWatchNext';
 import WatchPoster from '../../shared/WatchPoster';
 import {useDetailLayout} from '../../shared/DetailLayout';
 
 export default function MediaDetailView() {
-  const theme = useTheme();
-  const [selectedShow, setSelectedShow] = useState(mockContinueWatching[0]);
-
-  if (Platform.OS === 'android') return <AndroidWatchDetail />;
-
-  return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Featured Selected Hero Banner */}
-      <View style={styles.heroBanner}>
-        <View style={styles.heroContent}>
-          <View style={styles.tagRow}>
-            <View style={styles.typeBadge}>
-              <Text style={styles.typeBadgeText}>{selectedShow.type.toUpperCase()}</Text>
-            </View>
-            <Text style={[styles.remainingText, { color: theme.colors.focusRing }]}>
-              {selectedShow.remaining} remaining
-            </Text>
-          </View>
-
-          <Text style={[styles.showTitle, { color: theme.colors.textPrimary }]}>
-            {selectedShow.title}
-          </Text>
-
-          {selectedShow.season && (
-            <Text style={[styles.episodeTitle, { color: theme.colors.textSecondary }]}>
-              Season {selectedShow.season} • Episode {selectedShow.episode}: "{selectedShow.episodeTitle}"
-            </Text>
-          )}
-
-          {/* Progress Bar */}
-          <View style={styles.progressContainer}>
-            <View style={styles.progressTrack}>
-              <View
-                style={[
-                  styles.progressFill,
-                  { width: `${selectedShow.progress * 100}%`, backgroundColor: theme.colors.focusRing },
-                ]}
-              />
-            </View>
-            <Text style={[styles.progressPercent, { color: theme.colors.textSecondary }]}>
-              {Math.round(selectedShow.progress * 100)}% watched
-            </Text>
-          </View>
-
-          {/* The queue is a design preview until a media source is connected. */}
-          <View style={styles.playButton}>
-            <MaterialCommunityIcons name="play" size={24} color="#FFFFFF" />
-            <Text style={styles.playButtonText}>Sample queue</Text>
-          </View>
-        </View>
-      </View>
-
-      {/* Continue Watching Carousel */}
-      <View style={styles.carouselSection}>
-        <Text style={[styles.sectionTitle, { color: theme.colors.textPrimary }]}>
-          Sample Watch Queue ({mockContinueWatching.length})
-        </Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.showsRow}>
-          {mockContinueWatching.map((item) => {
-            const isSelected = item.id === selectedShow.id;
-            return (
-              <Pressable
-                key={item.id}
-                onPress={() => setSelectedShow(item)}
-                style={[
-                  styles.showCard,
-                  isSelected && { borderColor: theme.colors.focusRing, backgroundColor: accentTint(theme, 0.12) },
-                ]}
-              >
-                <View style={styles.cardHeader}>
-                  <MaterialCommunityIcons
-                    name={item.type === 'Movie' ? 'movie' : 'television-classic'}
-                    size={22}
-                    color={theme.colors.focusRing}
-                  />
-                  <Text style={[styles.cardDuration, { color: theme.colors.textSecondary }]}>
-                    {item.duration}
-                  </Text>
-                </View>
-
-                <Text
-                  numberOfLines={1}
-                  style={[styles.cardTitle, { color: theme.colors.textPrimary }]}
-                >
-                  {item.title}
-                </Text>
-
-                <Text
-                  numberOfLines={1}
-                  style={[styles.cardSub, { color: theme.colors.textSecondary }]}
-                >
-                  {item.episodeTitle || item.type}
-                </Text>
-
-                {/* Progress bar on thumbnail */}
-                <View style={styles.thumbProgressTrack}>
-                  <View
-                    style={[
-                      styles.thumbProgressFill,
-                      { width: `${item.progress * 100}%`, backgroundColor: theme.colors.focusRing },
-                    ]}
-                  />
-                </View>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
-    </ScrollView>
-  );
-}
-
-export function AndroidWatchDetail() {
   const theme = useTheme();
   const {compact} = useDetailLayout();
   const { items, hidden, status, refresh, requestAccess, openProgram, feature, hide, restore } = useWatchNext();
@@ -184,7 +70,9 @@ export function AndroidWatchDetail() {
     const message = status === 'permission'
       ? 'Allow TV listings access to show unfinished titles from apps that publish to Play Next.'
       : status === 'unavailable'
-        ? 'The Android Watch Next reader is unavailable. Rebuild and reinstall the Android app.'
+        ? 'Continue Watching is not available on this TV.'
+        : status === 'web'
+          ? 'Continue Watching appears here on an Android TV.'
         : status === 'error'
           ? 'The TV did not allow this app to read Play Next. Check TV listings permission and try again.'
           : status === 'ready'
@@ -337,31 +225,6 @@ const styles = StyleSheet.create({
   actionOptionText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', flexShrink: 1 },
   cancelOption: { justifyContent: 'center' },
   hiddenList: { maxHeight: 300 },
-  heroContent: {
-    maxWidth: 700,
-  },
-  tagRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 8,
-  },
-  typeBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  typeBadgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#F8FAFC',
-    letterSpacing: 0.5,
-  },
-  remainingText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
   showTitle: {
     fontSize: 32,
     fontWeight: '800',
@@ -443,24 +306,10 @@ const styles = StyleSheet.create({
       } as any,
     }),
   },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  cardDuration: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
   cardTitle: {
     fontSize: 16,
     fontWeight: '700',
     marginBottom: 4,
-  },
-  cardSub: {
-    fontSize: 13,
-    marginBottom: 14,
   },
   thumbProgressTrack: {
     height: 4,

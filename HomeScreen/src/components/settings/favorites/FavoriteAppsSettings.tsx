@@ -246,7 +246,7 @@ export default function FavoriteAppsSettings() {
           {status === 'loading'
             ? 'Loading installed apps…'
             : status === 'unavailable'
-              ? 'Rebuild and reinstall the Android app to enable app shortcuts.'
+              ? 'App shortcuts are not available on this TV.'
               : 'Could not read installed apps. Try Refresh apps.'}
         </Text>
       )}

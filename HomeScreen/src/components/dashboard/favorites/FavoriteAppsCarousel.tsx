@@ -33,7 +33,7 @@ export default function FavoriteAppsCarousel() {
   const tileWidth = compact ? 108 : 138;
   const edgeInset = (compact ? 30 : theme.spacing.safeHorizontal) + 4;
   const emptyMessage = status === 'unavailable'
-    ? 'Rebuild the Android app to browse installed apps.'
+    ? 'App shortcuts are not available on this TV.'
     : status === 'error'
       ? 'Could not load installed apps.'
       : status === 'loading'

@@ -21,6 +21,7 @@ export function createWeatherEditor(root: HTMLElement, apiUrl: string, getToken:
         <div><label class="field-label" for="distance-goal">DAILY DISTANCE (KM)</label><input id="distance-goal" type="number" min="0.1" max="1000" step="0.1" required /></div>
       </div><p class="field-hint">These goals set the progress targets on the activity card.</p></details>
       <div class="editor-actions"><button class="button button-primary weather-save" type="button">Save settings to TVs</button><button class="button button-text weather-reload" type="button">Reload settings</button></div>
+      <p class="field-hint">Weather data provided by <a href="https://openweathermap.org/" target="_blank" rel="noopener noreferrer">OpenWeather</a></p>
     </div><p class="status" role="status" aria-live="polite">Sign in to manage weather cities.</p>`;
   const getElement = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const content = getElement('.weather-content');

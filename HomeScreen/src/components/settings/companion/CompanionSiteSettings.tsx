@@ -109,7 +109,7 @@ export default function CompanionSiteSettings() {
         <Text
           style={[styles.description, { color: theme.colors.textSecondary }]}
         >
-          The companion address has not been configured for this build.
+          The companion site address is not available right now. Try again later.
         </Text>
       )}
       {error && <Text style={styles.error}>{error}</Text>}

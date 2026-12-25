@@ -49,7 +49,8 @@ const signOutButton = requiredElement<HTMLButtonElement>(app, '#signout-button')
 const showStatus = statusWriter(requiredElement(app, '#status'));
 
 if (!config.apiKey || !config.authDomain || !config.projectId || !config.appId || !apiUrl) {
-  showStatus('Site configuration is incomplete. Check pairing-web/.env.local and rebuild.', 'error');
+  console.error('Site configuration is incomplete. Check pairing-web/.env.local and rebuild.');
+  showStatus('This site is not available right now. Please try again later.', 'error');
   signInButton.disabled = true;
 } else {
   const auth = getAuth(initializeApp(config));
@@ -133,9 +134,6 @@ if (!config.apiKey || !config.authDomain || !config.projectId || !config.appId |
   if (result === 'activity_connected') showStatus('Activity connected. You can manage sharing below; the dashboard owner can add your widget in Dashboard Studio.', 'success');
   if (result === 'activity_denied') showStatus('Activity access was cancelled. Open the invitation again to retry.', 'error');
   if (result === 'activity_error') showStatus('Activity could not be connected. Check your account and open the invitation again, or reconnect below.', 'error');
-  if (result === 'health_test_connected') showStatus('Google Health test connection saved. Your dashboard still uses Google Fit.', 'success');
-  if (result === 'health_test_denied') showStatus('Google Health test access was cancelled.', 'error');
-  if (result === 'health_test_error') showStatus('Google Health could not be connected. Check your account and permissions, then try again.', 'error');
   if (result === 'expired') showStatus('The TV code expired. Request a new one on your TV.', 'error');
   if (result === 'error') showStatus('Pairing could not finish. Please request a new TV code.', 'error');
   if (result) window.history.replaceState({}, '', window.location.pathname);

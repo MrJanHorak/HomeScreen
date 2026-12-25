@@ -68,7 +68,7 @@ test('expired and cancelled states are consumed and never exchange a code', asyn
   assert.equal(await consumeHealthState(state), null); assert.equal(records.has(path), false);
   records.set(path, {expiresAt: Date.now() + 1000, authTimeSeconds: 123});
   const res = response(); await handleGoogleHealthOAuthCallback(request('GET', {}, {state, error: 'access_denied'}), res);
-  assert.equal(res.code, 303); assert.equal(res.url, 'https://site.example/people?result=health_test_denied'); assert.equal(records.has(path), false);
+  assert.equal(res.code, 303); assert.equal(res.url, 'https://site.example/people?result=health_denied'); assert.equal(records.has(path), false);
 });
 
 test('callback exchanges with stored verifier once and reports only a staged connection', async (t) => {
@@ -80,7 +80,7 @@ test('callback exchanges with stored verifier once and reports only a staged con
   let completion;
   t.mock.method(consent, 'completeGoogleHealthConsent', async (...args) => {completion = args; return 'connected';});
   const res = response(); await handleGoogleHealthOAuthCallback(request('GET', {}, {state, code: 'code'}), res);
-  assert.equal(res.code, 303); assert.equal(res.url, 'https://site.example/people?result=health_test_connected');
+  assert.equal(res.code, 303); assert.equal(res.url, 'https://site.example/people?result=health_connected');
   assert.deepEqual(exchange, {code: 'code', codeVerifier: 'verifier'});
   assert.deepEqual(completion.slice(2), ['user', 'health-client', 4, 123]);
   assert.equal(res.url.includes('private'), false);

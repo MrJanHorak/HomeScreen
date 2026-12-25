@@ -48,7 +48,7 @@ const PAGE_COPY: Record<CompanionPage, PageCopy> = {
     title: 'Connect your meal Sheet · HomeScreen',
     eyebrow: 'MEAL PLAN SETUP',
     heading: 'Meal plan',
-    intro: 'Sign in with the Google account paired to your TV, then connect the Sheet you update with Gemini.',
+    intro: 'Keep your dinners in a Google Sheet and see the next ones on your TV.',
     privacy: 'Google will ask you to approve Sheets access when you connect a meal plan. You can remove the connection here at any time.',
   },
   account: {
