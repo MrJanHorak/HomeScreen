@@ -22,9 +22,18 @@ export interface SavedLocation {
   isDefault?: boolean;
 }
 
+/** A calendar published by link. The address can be secret, so it is stored encrypted and never sent to clients. */
+export interface CalendarLink {
+  id: string;
+  name: string;
+  color: string;
+  url: string;
+}
+
 export interface StoredUserTokens {
   google: GoogleTokens;
   mealSheet?: GoogleTokens & {spreadsheetId?: string; spreadsheetTitle?: string};
+  calendarLinks?: CalendarLink[];
   location?: UserLocation;
   weatherCity?: string;
   savedLocations?: SavedLocation[];

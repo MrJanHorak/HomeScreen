@@ -25,7 +25,11 @@ export function zonedDateKey(instant: Date, timeZone: string): string {
 /** Existing Fit day-boundary calculation, shared with Calendar's occurrence windows. */
 export function zonedMidnight(date: string, timeZone: string): number {
   const [year, month, day] = date.split("-").map(Number);
-  const desired = Date.UTC(year, month - 1, day);
+  return zonedInstant(Date.UTC(year, month - 1, day), timeZone);
+}
+
+/** The instant when clocks in this zone show a wall time, given as if that wall time were UTC. */
+export function zonedInstant(desired: number, timeZone: string): number {
   let guess = desired;
   for (let i = 0; i < 3; i++) {
     const p = dayParts(new Date(guess), timeZone);

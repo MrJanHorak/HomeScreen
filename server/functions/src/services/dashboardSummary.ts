@@ -2,6 +2,9 @@ import {DashboardSummaryResponse, HealthSummary, StoredUserTokens} from "../type
 import {getStoredUserTokens} from "../utils/db";
 import {boundSummary} from "../utils/summary";
 import {fetchCalendarEvents} from "./googleCalendar";
+import type {CalendarFeed} from "./googleCalendar";
+import {fetchLinkedCalendars} from "./calendarLinks";
+import {validTimeZone} from "../utils/zonedTime";
 import {fetchActiveTasks} from "./googleTasks";
 import {fetchHealthData} from "./googleFit";
 import {fetchLocalWeather} from "./weatherService";
@@ -24,11 +27,22 @@ function unavailableHealth(tokens: StoredUserTokens): HealthSummary {
   };
 }
 
+async function fetchAllCalendars(userId: string, tokens: StoredUserTokens, timeZone: string): Promise<CalendarFeed> {
+  if (!tokens.calendarLinks?.length) return fetchCalendarEvents(tokens.google);
+  const zone = validTimeZone(timeZone) ? timeZone : "UTC";
+  const linked = await fetchLinkedCalendars(userId, tokens.calendarLinks, zone).catch((error) => {
+    // A broken link must not hold back fresh Google events. The companion site shows which link failed.
+    if (tokens.google?.accessToken || tokens.google?.refreshToken) return [];
+    throw error;
+  });
+  return fetchCalendarEvents(tokens.google, linked, zone);
+}
+
 /** Fetch each data source independently so one failure leaves other cards usable. */
 export async function fetchUserDashboard(userId: string, timeZone = "UTC", previous?: DashboardSummaryResponse): Promise<DashboardSummaryResponse> {
   const tokens = await getStoredUserTokens(userId);
   const [calendar, tasks, health, weather, meals] = await Promise.allSettled([
-    fetchCalendarEvents(tokens.google),
+    fetchAllCalendars(userId, tokens, timeZone),
     fetchActiveTasks(tokens.google),
     activityEnabled() ? fetchHealthData(tokens.google, {
       stepGoal: tokens.stepGoal,
@@ -41,9 +55,10 @@ export async function fetchUserDashboard(userId: string, timeZone = "UTC", previ
 
   const updatedAt = new Date().toISOString();
   const connected = !!(tokens.google?.accessToken || tokens.google?.refreshToken);
+  const hasCalendar = connected || !!tokens.calendarLinks?.length;
   return mergeDashboardSources(previous, boundSummary({
     sources: {
-      calendar: !connected ? {status: "not_connected"} : calendar.status === "fulfilled" ?
+      calendar: !hasCalendar ? {status: "not_connected"} : calendar.status === "fulfilled" ?
         {status: "ok", updatedAt} : {status: "unavailable"},
       tasks: !connected ? {status: "not_connected"} : tasks.status === "fulfilled" ?
         {status: "ok", updatedAt} : {status: "unavailable"},

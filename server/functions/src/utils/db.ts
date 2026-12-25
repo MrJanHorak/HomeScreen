@@ -2,7 +2,7 @@ import { getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue, Timestamp, Transaction } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import * as crypto from "crypto";
-import { StoredUserTokens, DashboardSummaryResponse, DevicePairingCode, GoogleTokens } from "../types";
+import {CalendarLink, StoredUserTokens, DashboardSummaryResponse, DevicePairingCode, GoogleTokens } from "../types";
 import { decryptToken, encryptToken } from "./crypto";
 
 if (getApps().length === 0) {
@@ -84,6 +84,17 @@ export async function savePhotosTokens(userId: string, tokens: GoogleTokens, aut
 /**
  * Retrieve user OAuth tokens and configuration from Firestore
  */
+/** One unreadable address must not take down the other calendars. */
+export function decryptCalendarLinks(stored: CalendarLink[] | undefined): CalendarLink[] {
+  return (stored || []).flatMap((link) => {
+    try {
+      return [{...link, url: decryptToken(link.url)}];
+    } catch {
+      return [];
+    }
+  });
+}
+
 export async function getStoredUserTokens(userId: string): Promise<StoredUserTokens> {
   const userDoc = await db.collection("users").doc(userId).get();
 
@@ -116,6 +127,7 @@ export async function getStoredUserTokens(userId: string): Promise<StoredUserTok
       spreadsheetId: mealSheet.spreadsheetId,
       spreadsheetTitle: mealSheet.spreadsheetTitle,
     } : undefined,
+    calendarLinks: decryptCalendarLinks(data.calendarLinks),
     location: data.location,
     weatherCity: data.weatherCity || data.location?.city || "New York",
     savedLocations: data.savedLocations,

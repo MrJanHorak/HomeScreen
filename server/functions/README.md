@@ -29,9 +29,12 @@ server/functions/src/
 ├── accountSecurity.ts           # Disconnect data, revoke sessions, delete account
 ├── mealSheetConfig.ts           # Connect or disconnect a meal Sheet
 ├── userAppearance.ts            # Read and save dashboard appearance
+├── calendarLinks.ts            # Add, rename and remove calendars published by link
 ├── linkedDevices.ts             # Owner TV list/name/revocation and TV self-disconnect
 ├── services/
 │   ├── googleAuth.ts            # OAuth2Client setup & token refresh handling
+│   ├── calendarLinks.ts         # Encrypted calendar addresses, 30-minute event cache, outage fallback
+│   ├── icsCalendar.ts           # iCalendar parsing: repeats, exceptions and time zones
 │   ├── googleCalendar.ts        # Google Calendar API (today and 14 upcoming days)
 │   ├── googleFit.ts             # Google Fitness API (daily steps, distance, calories)
 │   ├── googleTasks.ts           # Google Tasks API (active tasks & task completion)
