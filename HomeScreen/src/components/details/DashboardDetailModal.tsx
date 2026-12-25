@@ -12,6 +12,8 @@ import SettingsDetailView from '../settings/SettingsDetailView';
 import PollDetailView from './polls/PollDetailView';
 import FeedDetailView from './feeds/FeedDetailView';
 import {useAppearance} from '../../theme/ThemeContext';
+import {useDashboard} from '../../context/DashboardContext';
+import ConnectServiceView from './ConnectServiceView';
 import {usePeople} from '../../context/PeopleContext';
 
 export type DetailTopic = CardId | 'settings' | `poll_${string}` | `activity_${string}` | `feed_${string}`;
@@ -67,6 +69,7 @@ export default function DashboardDetailModal({topic, onClose, onPreviewAmbient}:
 }) {
   const {appearance} = useAppearance();
   const {people} = usePeople();
+  const {sources} = useDashboard();
   if (!topic) return null;
   if (topic.startsWith('feed_')) {
     const widget = appearance.widgetLayout?.widgets.find((w) => w.id === topic && w.kind === 'feed');
@@ -88,11 +91,13 @@ export default function DashboardDetailModal({topic, onClose, onPreviewAmbient}:
     </TVDetailModal>;
   }
   const {View: DetailView, ...header} = DETAILS[topic as CardId | 'settings'];
+  const unconnected = topic === 'schedule' && sources?.calendar.status === 'not_connected' ? 'Google Calendar'
+    : topic === 'todo' && sources?.tasks.status === 'not_connected' ? 'Google Tasks' : null;
   return (
     <TVDetailModal visible onClose={onClose} {...header} spacious={topic === 'settings'}>
       {topic === 'settings'
         ? <SettingsDetailView onPreviewAmbient={onPreviewAmbient} />
-        : <DetailView />}
+        : unconnected ? <ConnectServiceView service={unconnected}/> : <DetailView />}
     </TVDetailModal>
   );
 }

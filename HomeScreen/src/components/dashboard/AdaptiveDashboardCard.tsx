@@ -37,7 +37,9 @@ export default function AdaptiveDashboardCard({id, width, height, personId}: Ada
   const hasItems = source && (id === 'schedule' ? schedule.length + upcomingEvents.length > 0 : tasks.length > 0);
   if (source && source.status !== 'ok' && (!hasItems || source.status === 'not_connected')) {
     const label = id === 'schedule' ? 'Calendar' : 'Tasks';
-    return <CardContent {...dimensions} id={id} title={source.status === 'not_connected' ? `${label} not connected` : `${label} unavailable`}
+    if (source.status === 'not_connected') return <CardContent {...dimensions} id={id} title={`Add your ${label.toLowerCase()}`}
+      subtitle='Connect from your phone' hint='Press Select for the QR code' />;
+    return <CardContent {...dimensions} id={id} title={`${label} unavailable`}
       subtitle={dashboardSourceNotice(label, source) || undefined} />;
   }
 

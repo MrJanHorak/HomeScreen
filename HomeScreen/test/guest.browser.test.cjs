@@ -29,6 +29,9 @@ async function open(t, {width = 1920, height = 1080, offline = false} = {}) {
       guestContent: () => body ? {feeds: body.urls.map((feed) => ({url: feed, title: 'NASA News', articles, updatedAtMs: Date.now(), stale: false, error: null}))} : {...weather, fetchedAt: new Date().toISOString()},
       authDevice: () => target.searchParams.get('action') === 'poll' ? state.approved ? {status: 'authorized', customToken: 'owner'} : {status: 'pending'} :
         {code: 'TEST42', pollSecret: 'secret', verificationUrl: 'https://example.com/pair', expiresIn: 900},
+      getDashboardSummary: () => ({schedule: [], upcomingEvents: [], tasks: state.tasks || [], weather, meals: {status: 'not_connected', items: []},
+        health: {steps: 0, stepGoal: 10000, distance: 0, distanceGoal: 8, calories: 0, activeMinutes: null, progress: 0}, updatedAt: new Date().toISOString(),
+        sources: {calendar: {status: 'not_connected'}, tasks: state.tasks ? {status: 'ok', updatedAt: new Date().toISOString()} : {status: 'not_connected'}}}),
       userAppearance: () => {if (body) state.appearance = body.appearance; return {appearance: state.appearance, updatedAtMs: 1, seededFromWeb: true};},
       userPreferences: () => body ? {updatedAtMs: 2} : {preferences: {savedLocations: [{id: 'ny', name: 'New York', query: 'New York, US', isDefault: true}], activeLocationId: 'ny', stepGoal: 10000, distanceGoal: 8}, updatedAtMs: 0, hasSavedLocations: false},
     }[name];
@@ -75,7 +78,7 @@ test('settings leave out what needs an account and keep changes on the TV after 
   assert.equal(await invite.count(), 0);
 });
 test('connecting an account keeps the look, city and headlines and adds the calendar', async (t) => {
-  const {page, calls, state} = await open(t);
+  const {page, calls, state, shot} = await open(t);
   await button(page, 'Settings').click();
   await page.getByRole('button', {name: /^Garden/}).click();
   await page.waitForFunction(() => localStorage.getItem('@tv_appearance_v1:guest')?.includes('#'));
@@ -91,6 +94,9 @@ test('connecting an account keeps the look, city and headlines and adds the cale
   assert.ok(state.appearance.widgetLayout.widgets.some((widget) => widget.kind === 'feed' && widget.visible));
   assert.equal(calls.find((call) => call.name === 'userPreferences' && call.body).body.preferences.savedLocations[0].query, 'Berlin');
   assert.equal(await page.evaluate(() => Object.keys(localStorage).some((key) => key.endsWith(':guest'))), false);
+  await page.getByText('Add your calendar', {exact: true}).waitFor(); await shot('paired');
+  await page.getByRole('button', {name: 'Schedule. Open details'}).click();
+  await page.getByText('Add your calendar from your phone').waitFor(); await page.getByText('https://example.com/calendars', {exact: true}).waitFor(); await shot('add-calendar');
 });
 test('an offline first start says it is retrying instead of blaming missing accounts', async (t) => {
   const {page} = await open(t, {offline: true});
