@@ -13,6 +13,7 @@ import {createAccountController} from './features/account/accountController';
 import './styles/style.css';
 import {mountPollParticipant} from './features/polls/PollParticipant';
 import {createPollManager} from './features/polls/PollManager';
+import {createCalendarLinks} from './features/calendars/calendarLinks';
 import {createPeopleManager} from './features/people/PeopleManager';
 import './styles/companion.css';
 
@@ -64,6 +65,7 @@ if (!config.apiKey || !config.authDomain || !config.projectId || !config.appId |
       case 'account': return createAccountController(app, apiUrl, getUser, signOutAccount, showStatus);
       case 'dashboard': return createAppearanceEditor(requiredElement(app, '#appearance-editor'), apiUrl, getToken);
       case 'settings': return createWeatherEditor(requiredElement(app, '#weather-editor'), apiUrl, getToken);
+      case 'calendars': return createCalendarLinks(requiredElement(app, '#calendar-links'), apiUrl, getToken);
       case 'polls': return createPollManager(requiredElement(app, '#poll-manager'), apiUrl, getToken);
       case 'people': return createPeopleManager(requiredElement(app, '#people-manager'), apiUrl, getToken, params);
     }

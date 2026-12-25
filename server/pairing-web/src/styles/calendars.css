@@ -1,0 +1,13 @@
+.calendar-list:not(:empty) { margin-bottom: 24px; }
+.calendar-row { flex-wrap: nowrap; }
+.calendar-row .location-title { flex: 1; min-width: 0; }
+.calendar-row .location-title input { margin-top: 0; }
+.calendar-row .location-title span { overflow-wrap: anywhere; }
+.calendar-swatch { flex-shrink: 0; width: 14px; height: 14px; border-radius: 50%; }
+.calendar-row select { min-height: 44px; padding: 8px 10px; border: 1px solid #53646a; border-radius: 9px; background: #101920; color: #f1f7f3; font: inherit; font-size: 14px; }
+.calendar-row .calendar-problem { color: #ffc9a8; }
+.calendar-form .button { margin-top: 16px; }
+@media (max-width: 599px) {
+  .calendar-row { flex-wrap: wrap; }
+  .calendar-row .device-actions { width: 100%; padding-left: 24px; }
+}

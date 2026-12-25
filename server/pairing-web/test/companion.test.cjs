@@ -11,7 +11,7 @@ const appearance = {layout:'balanced',palette:'night',customAccent:'#38BDF8',bac
   cards:['weather','schedule','activity','media','meal','todo'].map((id) => ({id,visible:true,size:'standard'})),grid:null,cardStyles:{}};
 async function setup(t, {signedOut = false} = {}) {
   const context = await browser.newContext({viewport:{width:390,height:844}}); t.after(() => context.close());
-  const state = {preferences:{savedLocations:[{id:'ny',name:'New York',query:'New York, US',isDefault:true}],activeLocationId:'ny',stepGoal:10000,distanceGoal:8},revision:1,
+  const state = {calendars:[],preferences:{savedLocations:[{id:'ny',name:'New York',query:'New York, US',isDefault:true}],activeLocationId:'ny',stepGoal:10000,distanceGoal:8},revision:1,
     appearance:structuredClone(appearance), appearanceRevision:1, library:{updatedAtMs:0,designs:[],draft:null}, apps:{apps:[{packageName:'tv.one',label:'One'},{packageName:'tv.two',label:'Two'}],preferences:{visible:false,packages:[]},updatedAtMs:1}, photoPurpose:null, selected:false, writes:[]};
   await context.route('**/*', (route) => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   await context.route('**/firebase_app.js*', (route) => route.fulfill({contentType:'application/javascript',body:'export class FirebaseError extends Error {}; export const initializeApp = () => ({});'}));
@@ -57,6 +57,17 @@ async function setup(t, {signedOut = false} = {}) {
       state.writes.push(body); status=state.pairStatus || 200;
       result={authorizationUrl:state.authorizationUrl || 'https://accounts.google.com/mock-consent'};
     } else if (endpoint === 'beginGoogleMeals') result={authorizationUrl:state.authorizationUrl || 'https://accounts.google.com/mock-consent'};
+    else if (endpoint === 'calendarLinks') {
+      const colors = ['#33b679','#f6bf26','#8e24aa'];
+      if (body) state.writes.push(body);
+      if (body?.action === 'add' && !body.url.endsWith('.ics')) {status=400; result={error:'That address did not return a calendar.'};}
+      else {
+        if (body?.action === 'add') state.calendars.push({id:String(state.calendars.length),name:body.name || 'School',color:colors[state.calendars.length],host:new URL(body.url.replace('webcal:','https:')).hostname,status:'ok'});
+        if (body?.action === 'update') state.calendars=state.calendars.map((item)=>item.id === body.id ? {...item,name:body.name,color:body.color} : item);
+        if (body?.action === 'remove') state.calendars=state.calendars.filter((item)=>item.id !== body.id);
+        result={calendars:state.calendars,colors,...(body?.action === 'add' && {eventCount:12})};
+      }
+    }
     else if (endpoint === 'people') result={people:[],sharing:[],connection:{connected:false,stepGoal:10000,distanceGoal:8}};
     else if (endpoint === 'polls') result={templates:[],rounds:[],devices:[{id:'a'.repeat(32),name:'Living room',timeZone:'America/New_York',pollCapable:true}]};
     else if (endpoint === 'linkedDevices') result={devices:[{id:'a'.repeat(32),name:'Living room',pairedAtMs:1,lastSeenAtMs:Date.now()}]};
@@ -68,9 +79,37 @@ async function setup(t, {signedOut = false} = {}) {
   page.on('pageerror',(error)=>errors.push(error.message)); t.after(()=>assert.deepEqual(errors,[]));
   return {page,state,context};
 }
+test('calendar links add, explain mistakes, rename and remove without showing the address again', async (t) => {
+  const {page,state} = await setup(t);
+  await page.goto(`${baseUrl}/calendars`);
+  const status = page.locator('#calendar-links .status');
+  await page.locator('.calendar-content').waitFor({state:'visible'});
+  assert.match(await status.textContent(), /No calendar links yet/);
+  await page.locator('#calendar-url').fill('https://calendar.example.org/page');
+  await page.getByRole('button', {name:'Add calendar'}).click();
+  await page.waitForFunction(() => document.querySelector('#calendar-links .status').dataset.kind === 'error');
+  assert.equal(await page.locator('#calendar-url').inputValue(), 'https://calendar.example.org/page', 'A mistake can be corrected without pasting again');
+  await page.locator('#calendar-url').fill('webcal://calendar.example.org/secret-123.ics');
+  await page.getByRole('button', {name:'Add calendar'}).click();
+  await page.waitForFunction(() => document.querySelector('#calendar-links .status').textContent === 'School added. Found 12 upcoming events.');
+  assert.equal(await page.locator('#calendar-url').inputValue(), '');
+  assert.equal(typeof state.writes.at(-1).timeZone, 'string');
+  assert.match(await page.locator('.calendar-row').textContent(), /calendar\.example\.org/);
+  assert.doesNotMatch(await page.locator('body').innerHTML(), /secret-123/);
+  await page.getByLabel('Name of School').fill('<b>Maya</b>'); await page.getByLabel('Name of School').press('Tab');
+  await page.waitForFunction(() => document.querySelector('.calendar-row input').getAttribute('aria-label') === 'Name of <b>Maya</b>');
+  await page.getByLabel('Color of <b>Maya</b>').selectOption('#8e24aa');
+  await page.waitForFunction(() => document.querySelector('.calendar-row select').value === '#8e24aa' && !document.querySelector('.calendar-row select').disabled);
+  assert.deepEqual(state.writes.at(-1), {action:'update',id:'0',name:'<b>Maya</b>',color:'#8e24aa'});
+  if (process.env.COMPANION_SCREENSHOTS) for (const width of [390,1440]) {await page.setViewportSize({width,height:1000}); await page.screenshot({path:path.join(process.env.COMPANION_SCREENSHOTS,`calendars-filled-${width}.png`),fullPage:true});}
+  page.once('dialog', (dialog) => dialog.dismiss()); await page.getByRole('button', {name:'Remove <b>Maya</b>'}).click();
+  assert.equal(await page.locator('.calendar-row').count(), 1);
+  page.once('dialog', (dialog) => dialog.accept()); await page.getByRole('button', {name:'Remove <b>Maya</b>'}).click();
+  await page.waitForFunction(() => !document.querySelector('.calendar-row'));
+});
 test('every companion page reflows at phone, tablet and laptop widths', async (t) => {
   const {page} = await setup(t);
-  for (const route of ['pair','dashboard','polls','settings','meals','account','people']) {
+  for (const route of ['pair','dashboard','polls','settings','calendars','meals','account','people']) {
     for (const width of [320,390,768,1024,1440]) {
       await page.setViewportSize({width,height:900}); await page.goto(`${baseUrl}/${route}`);
       await page.waitForFunction(()=>document.querySelector('#account-name')?.textContent === 'Signed in');
@@ -81,7 +120,7 @@ test('every companion page reflows at phone, tablet and laptop widths', async (t
       assert.ok(dimensions.scroll <= dimensions.width+1, `${route} overflows at ${width}: ${dimensions.scroll}`);
       assert.equal(await page.locator('.site-nav [aria-current=page]').count(),1);
       assert.equal(await page.locator('.site-nav [aria-current=page]').getAttribute('href'), `/${route}`);
-      const featureRoots = ['#pair-form', '#appearance-editor', '#poll-manager', '#weather-editor', '#meal-form', '#account-controls', '#people-manager'];
+      const featureRoots = ['#pair-form', '#appearance-editor', '#poll-manager', '#weather-editor', '#calendar-links', '#meal-form', '#account-controls', '#people-manager'];
       assert.equal(await page.locator(featureRoots.join(',')).count(), 1, 'only the active feature is mounted');
       if (process.env.COMPANION_SCREENSHOTS && [390,768,1440].includes(width)) {
         await fs.mkdir(process.env.COMPANION_SCREENSHOTS,{recursive:true});
