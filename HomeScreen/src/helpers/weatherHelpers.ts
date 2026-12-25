@@ -21,11 +21,12 @@ export function formatWeatherRange(weather?: Weather | null): string {
     ? `Rest of day H ${formatTemperature(weather.high)} · L ${formatTemperature(weather.low)}` : '';
 }
 
-export function formatWeatherObservation(weather: Weather): string {
+export function formatWeatherObservation(weather: Weather, hour12 = true): string {
   const observed = Date.parse(weather.observedAt || '');
   if (!Number.isFinite(observed)) return 'Observation time unavailable';
   const shifted = new Date(observed + (weather.timezoneOffset || 0) * 1000);
-  const date = shifted.toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC'});
+  const date = shifted.toLocaleString('en-US', {month: 'short', day: 'numeric', minute: '2-digit', timeZone: 'UTC',
+    ...(hour12 ? {hour: 'numeric' as const} : {hour: '2-digit' as const, hourCycle: 'h23' as const})});
   return `Observed ${date} (${weather.timezoneOffset === undefined ? 'UTC' : 'location time'})`;
 }
 

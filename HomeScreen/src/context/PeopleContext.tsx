@@ -1,9 +1,11 @@
-import {createContext, useContext, useEffect, useState} from 'react';
+import {createContext, useContext, useEffect, useMemo, useState} from 'react';
 import type {ReactNode} from 'react';
 import {AppState} from 'react-native';
 import type {PeopleActivityFeed} from '../../../shared/src/people';
 import {fetchPeopleActivity} from '../services/api';
 import {useAuth} from './AuthContext';
+import {useRegion} from './RegionContext';
+import {localizeActivity} from '../helpers/regionFormat';
 
 const EMPTY: PeopleActivityFeed['people'] = [];
 const PeopleContext = createContext<{people: PeopleActivityFeed['people']; error: string | null}>({people: EMPTY, error: null});
@@ -40,6 +42,8 @@ export function PeopleProvider({children}: {children: ReactNode}) {
     });
     return () => {active = false; request?.abort(); clearInterval(timer); clearTimeout(expiry); subscription.remove();};
   }, [user?.uid]);
-  return <PeopleContext.Provider value={{people, error}}>{children}</PeopleContext.Provider>;
+  const {format} = useRegion();
+  const shown = useMemo(() => people.map((person) => ({...person, health: localizeActivity(person.health, format)})), [people, format]);
+  return <PeopleContext.Provider value={{people: shown, error}}>{children}</PeopleContext.Provider>;
 }
 export function usePeople() {return useContext(PeopleContext);}

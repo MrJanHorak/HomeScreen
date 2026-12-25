@@ -1,4 +1,6 @@
 import useTVClock from '../../../hooks/useTVClock';
+import { useRegion } from '../../../context/RegionContext';
+import { formatClock } from '../../../helpers/regionFormat';
 
 export interface CurrentDateTime {
   rawDate: Date;
@@ -9,6 +11,7 @@ export interface CurrentDateTime {
 
 export function useCurrentDateTime(): CurrentDateTime {
   const currentTime = new Date(useTVClock());
+  const { format } = useRegion();
 
   const formattedDate: string = currentTime.toLocaleDateString('en-US', {
     weekday: 'long',
@@ -17,11 +20,7 @@ export function useCurrentDateTime(): CurrentDateTime {
     year: 'numeric',
   });
 
-  const formattedTime: string = currentTime.toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: false,
-  });
+  const formattedTime: string = formatClock(currentTime, format.hour12);
 
   return {
     rawDate: currentTime,

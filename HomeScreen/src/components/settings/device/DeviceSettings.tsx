@@ -10,6 +10,7 @@ import { useControlFocus } from '../../../hooks/useControlFocus';
 import { getCurrentDevice } from '../../../services/api';
 import SettingsPanel from '../shared/SettingsPanel';
 import TvSystemControls from './TvSystemControls';
+import RegionSettings from './RegionSettings';
 
 export default function DeviceSettings() {
   const theme = useTheme();
@@ -32,6 +33,7 @@ export default function DeviceSettings() {
   return (
     <>
       <TvSystemControls />
+      <RegionSettings />
       {/* Device & Account Card */}
       <SettingsPanel>
         <Text style={[styles.cardTitle, { color: theme.colors.textPrimary }]}>

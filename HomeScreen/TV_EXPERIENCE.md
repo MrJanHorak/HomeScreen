@@ -49,6 +49,18 @@ photo pan/zoom, and plasma movement. Photos and information still rotate; the
 ambient information block changes corner every 90 seconds to avoid keeping it in
 one position. Ambient animation loops and timers stop when backgrounded.
 
+## Time, units and leaving the app
+
+Settings → Device → **Time and units** offers Automatic, 12-hour or 24-hour, and
+Automatic, °F/miles or °C/kilometers. Automatic follows the device region; the
+United Kingdom gets °C with miles. The choice is saved on this TV. Feeds and saved
+snapshots stay in °F, mph, km and 12-hour text; `DashboardContext` and
+`PeopleContext` convert a display copy, so cards must not convert values again.
+Celsius is converted from the feed's whole °F and can differ by one degree.
+
+On the dashboard, Back asks before leaving and a second Back exits. Select keeps
+the app open. Home always goes to the TV's own launcher.
+
 ## TV controls
 
 Open **Settings → Device** for TV controls. It shows

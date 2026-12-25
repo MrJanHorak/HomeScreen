@@ -46,6 +46,7 @@ export default function ActivityRingContent({health, width, height, scale, title
           <ActivityStats
             steps={health.steps}
             distance={health.distance}
+            distanceUnit={health.distanceUnit}
             calories={health.calories}
             activeMinutes={health.activeMinutes}
             estimatedRestingCalories={health.estimatedRestingCalories}

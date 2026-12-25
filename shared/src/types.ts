@@ -46,6 +46,8 @@ export interface Weather {
   humidity?: number;
   windSpeed?: number;
   windDirection?: string;
+  /** Set only on the TV's display copy; feeds are always mph. */
+  windUnit?: 'mph' | 'km/h';
   pressure?: number;
   high?: number;
   low?: number;
@@ -100,6 +102,8 @@ export interface Activity {
   stepGoal: number;
   distance: number;
   distanceGoal: number;
+  /** Set only on the TV's display copy; feeds are always km. */
+  distanceUnit?: 'km' | 'mi';
   calories: number;
   activeMinutes: number | null;
   progress: number;

@@ -4,6 +4,7 @@ import React, {
   useEffect,
   useState,
   useCallback,
+  useMemo,
   useRef,
   ReactNode,
 } from 'react';
@@ -26,6 +27,8 @@ import {
 } from '../services/api';
 import { getUserPreferences, saveUserPreferences } from '../services/api';
 import { useAuth } from './AuthContext';
+import { useRegion } from './RegionContext';
+import { localizeActivity, localizeEvents, localizeWeather } from '../helpers/regionFormat';
 import { loadDashboardCache, saveDashboardCache } from '../services/dashboardCache';
 import { createDashboardSession } from '../services/dashboardSession';
 import {markStartup} from '../services/startupTiming';
@@ -76,6 +79,7 @@ function keepIfUnchanged<T>(previous: T, next: T): T {
 export function DashboardProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const uid = user?.uid || '';
+  const { format } = useRegion();
   const [weatherByLocation, setWeatherByLocation] = useState<
     Record<string, Weather>
   >({});
@@ -407,11 +411,15 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
   const getWeatherForLoc = useCallback(
     (loc: SavedLocation): ExtendedWeather =>
-      getWeatherForLocation(loc, weatherByLocation[weatherLocationKey(loc)]),
-    [weatherByLocation],
+      localizeWeather(getWeatherForLocation(loc, weatherByLocation[weatherLocationKey(loc)]), format),
+    [weatherByLocation, format],
   );
 
   const currentActiveWeather = getWeatherForLoc(activeLocation);
+  // State and the saved snapshot keep feed units; only this display copy is converted.
+  const shownSchedule = useMemo(() => localizeEvents(schedule, format), [schedule, format]);
+  const shownUpcoming = useMemo(() => localizeEvents(upcomingEvents, format), [upcomingEvents, format]);
+  const shownHealth = useMemo(() => health && localizeActivity(health, format), [health, format]);
 
   const loadLocationWeather = useCallback((loc: SavedLocation): Promise<void> => {
     if (!uid) return Promise.resolve();
@@ -481,11 +489,11 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         sources,
         canCompleteTasks,
         weather: currentActiveWeather,
-        schedule,
-        upcomingEvents,
+        schedule: shownSchedule,
+        upcomingEvents: shownUpcoming,
         meals,
         tasks,
-        health,
+        health: shownHealth,
         isLoading,
         isLive,
         isCached,

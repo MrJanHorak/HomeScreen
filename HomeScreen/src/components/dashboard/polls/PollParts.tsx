@@ -4,11 +4,12 @@ import QRCode from 'react-native-qrcode-svg';
 import {useTheme} from '../../../theme/ThemeContext';
 import type {PollView, PollResult} from '../../../../../server/functions/src/utils/polls';
 
-export function pollDeadline(poll: PollView, now: number) {
+export function pollDeadline(poll: PollView, now: number, hour12 = true) {
   if (poll.state === 'archived') return 'Archived';
   if (poll.state === 'closed' || poll.endsAtMs !== null && now >= poll.endsAtMs) return 'Closed';
   if (poll.endsAtMs === null) return 'Open · no closing time';
-  return `Closes ${new Intl.DateTimeFormat('en-US', {timeZone: poll.timeZone, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}).format(poll.endsAtMs)}`;
+  return `Closes ${new Intl.DateTimeFormat('en-US', {timeZone: poll.timeZone, month: 'short', day: 'numeric', minute: '2-digit',
+    ...(hour12 ? {hour: 'numeric' as const} : {hour: '2-digit' as const, hourCycle: 'h23' as const})}).format(poll.endsAtMs)}`;
 }
 export function PollJoinQR({url, size, scale = 1, label = 'Scan to vote'}: {url: string; size: number; scale?: number; label?: string}) {
   const theme = useTheme();

@@ -30,13 +30,13 @@ export function ActivityWeeklySummary({weekly, scale, showAverage = true, width 
   </CardSection>;
 }
 
-function WeeklyChart({ weekly, peak, stepGoal, width, scale, showTotals }: {
-  weekly: ActivityDay[]; peak: number; stepGoal: number; width: number; scale: number; showTotals: boolean;
+function WeeklyChart({ weekly, peak, stepGoal, width, scale, showTotals, distanceUnit = 'km' }: {
+  distanceUnit?: 'km' | 'mi'; weekly: ActivityDay[]; peak: number; stepGoal: number; width: number; scale: number; showTotals: boolean;
 }) {
   const theme = useTheme();
   const summary = summarizeActivityWeek(weekly);
   const totals = [
-    `${summary.distance.toFixed(1)} km`,
+    `${summary.distance.toFixed(1)} ${distanceUnit}`,
     `${Math.round(summary.calories).toLocaleString()} kcal`,
     ...(summary.moveMinutes !== null ? [`${summary.moveMinutes} move min`] : []),
   ];
@@ -71,7 +71,7 @@ export default function ActivityWeeklyCard({ health, width, height, sideBySide, 
         <Text numberOfLines={1} style={{color: theme.colors.textSecondary, fontSize: 10 * scale, lineHeight: 13 * scale}}>Goal {health.stepGoal.toLocaleString()}</Text>
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <ActivityStats steps={health.steps} distance={health.distance} calories={health.calories}
+        <ActivityStats steps={health.steps} distance={health.distance} distanceUnit={health.distanceUnit} calories={health.calories}
           activeMinutes={health.activeMinutes} estimatedRestingCalories={health.estimatedRestingCalories} dense enlarged={enlarged} />
       </View>
     </View>
@@ -82,10 +82,10 @@ export default function ActivityWeeklyCard({ health, width, height, sideBySide, 
 
     {sideBySide ? <View style={{ flex: 1, minHeight: 0, flexDirection: 'row', gap: 16 * scale }}>
       <View style={{ width: overviewWidth, minWidth: 0, gap: 7 * scale }}>{today}</View>
-      <WeeklyChart weekly={weekly} peak={peak} stepGoal={health.stepGoal} width={width - overviewWidth - 16 * scale} scale={scale} showTotals={height >= 195 * scale} />
+      <WeeklyChart distanceUnit={health.distanceUnit} weekly={weekly} peak={peak} stepGoal={health.stepGoal} width={width - overviewWidth - 16 * scale} scale={scale} showTotals={height >= 195 * scale} />
     </View> : <>
       {today}
-      <WeeklyChart weekly={weekly} peak={peak} stepGoal={health.stepGoal} width={width} scale={scale} showTotals={height >= 290 * scale} />
+      <WeeklyChart distanceUnit={health.distanceUnit} weekly={weekly} peak={peak} stepGoal={health.stepGoal} width={width} scale={scale} showTotals={height >= 290 * scale} />
     </>}
 
     <CardDetailsHint scale={scale} />
