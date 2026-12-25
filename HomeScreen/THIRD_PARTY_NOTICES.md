@@ -20,4 +20,4 @@ The upstream copyright and full MIT license are preserved in
 [cleanyourtv-notice.txt](modules/tv-watch-next/android/src/main/assets/cleanyourtv-notice.txt).
 This file also ships as an Android asset with the native module. Keep it when
 redistributing these changes. Existing Expo and bundled font licenses remain in
-[LICENSE](LICENSE) and [assets/fonts](assets/fonts/README.md).
+[EXPO_TEMPLATE_LICENSE.txt](EXPO_TEMPLATE_LICENSE.txt) and [assets/fonts](assets/fonts/README.md).

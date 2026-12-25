@@ -58,3 +58,7 @@ Install dependencies in each component first; each has its own package and confi
 The design principles remain information at a glance, no advertising, user-controlled content, readable typography, clear hierarchy, D-pad navigation, customization, minimal interruptions, and usefulness while idle.
 
 The [retained README snapshot](docs/vision/original-readme.md) and [original TV design specification](docs/vision/tv-ui-design.md) preserve the longer vision. Their proposed experiences are distinguished from implemented behavior by the [current status checklist](docs/PROJECT_STATUS.md).
+
+## License
+
+Copyright (c) 2026 Jan Horak. All rights reserved. The source is visible here but is not open source; see [LICENSE](LICENSE).
