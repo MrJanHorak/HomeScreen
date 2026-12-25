@@ -10,13 +10,15 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import useCompactTVLayout from '../../../hooks/useCompactTVLayout';
 import {useRememberedFocus} from '../../../navigation/ScreenFocus';
 
-export default function HeaderBar({ onOpenSettings }: { onOpenSettings: () => void }) {
+export default function HeaderBar({ onOpenSettings, onConnect }: { onOpenSettings: () => void; onConnect?: () => void }) {
   const currentTime = useCurrentDateTime();
   const greeting = useGreeting(currentTime.currentHour);
   const theme = useTheme();
   const compact = useCompactTVLayout();
   const [settingsFocused, setSettingsFocused] = useState(false);
   const settingsFocus = useRememberedFocus('header:settings');
+  const [connectFocused, setConnectFocused] = useState(false);
+  const connectFocus = useRememberedFocus('header:connect');
 
   return (
     <View style={[styles.headerContainer, compact && styles.compactHeader]}>
@@ -34,6 +36,27 @@ export default function HeaderBar({ onOpenSettings }: { onOpenSettings: () => vo
 
       {/* Right: Clock and Settings */}
       <View style={styles.headerActions}>
+        {onConnect && <Pressable
+          ref={connectFocus.ref}
+          accessibilityRole="button"
+          accessibilityLabel="Connect a phone"
+          onPress={onConnect}
+          onFocus={() => {setConnectFocused(true); connectFocus.onFocus();}}
+          onBlur={() => setConnectFocused(false)}
+          style={[
+            styles.settingsButton,
+            styles.connectButton,
+            compact && styles.compactConnectButton,
+            connectFocused && [styles.settingsButtonFocused, { borderColor: theme.colors.focusRing, backgroundColor: accentTint(theme, 0.25) }],
+          ]}
+        >
+          <MaterialCommunityIcons
+            name="cellphone-link"
+            size={compact ? 18 : 22}
+            color={connectFocused ? theme.colors.textFocused : theme.colors.focusRing}
+          />
+          <Text numberOfLines={1} style={[styles.connectText, compact && styles.compactConnectText, { color: theme.colors.textPrimary }]}>Connect a phone</Text>
+        </Pressable>}
         <View style={[styles.clockGlassBadge, compact && styles.compactClockBadge]}>
           <MaterialCommunityIcons
             name="clock-outline"
@@ -145,6 +168,10 @@ const styles = StyleSheet.create({
       } as any,
     }),
   },
+  connectButton: { width: 'auto', flexDirection: 'row', gap: 10, paddingHorizontal: 20 },
+  connectText: { fontSize: 18, fontWeight: '600' },
+  compactConnectButton: { height: 44, borderRadius: 16, gap: 8, paddingHorizontal: 14 },
+  compactConnectText: { fontSize: 14 },
   settingsButtonFocused: {
     transform: [{ scale: 1.06 }],
   },

@@ -16,10 +16,11 @@ import Option from './AppearanceOption';
 import LayoutPreview from './LayoutPreview';
 import {styles} from './appearanceStyles';
 import FeedSourcePicker from '../../shared/FeedSourcePicker';
+import ConnectPrompt from '../shared/ConnectPrompt';
 
 export default function WidgetCardSettings({onOpenPolls}: {onOpenPolls?: () => void}) {
   const theme = useTheme();
-  const {user} = useAuth();
+  const {guest, profileId} = useAuth();
   const {rounds} = usePolls();
   const {appearance, ready, setWidgetLayout} = useAppearance();
   const {width} = useWindowDimensions();
@@ -42,7 +43,7 @@ export default function WidgetCardSettings({onOpenPolls}: {onOpenPolls?: () => v
   useEffect(() => {
     let active = true;
     setPeople([]); setPolls([]); setLoadError(''); setLoading(true);
-    if (!ready) return () => {active = false;};
+    if (!ready || guest) {setLoading(false); return () => {active = false;};}
     void Promise.allSettled([ACTIVITY_ENABLED ? getPeopleSettings() : {people: []}, getAvailableDashboardPolls()]).then(([peopleResult, pollResult]) => {
       if (!active) return;
       if (peopleResult.status === 'fulfilled') setPeople(peopleResult.value.people);
@@ -51,12 +52,12 @@ export default function WidgetCardSettings({onOpenPolls}: {onOpenPolls?: () => v
       setLoading(false);
     });
     return () => {active = false;};
-  }, [ready, user?.uid, refresh]);
+  }, [ready, guest, profileId, refresh]);
   const layout = editableWidgetLayout(appearance);
   const labels = [...polls, ...Object.values(rounds).filter((round) => !polls.some((poll) => poll.id === round.id))];
   const label = (widget: Widget) => widgetLabel(widget, people, labels);
   const visible = layout.widgets.filter((widget) => widget.visible);
-  const hidden = layout.widgets.filter((widget) => !widget.visible && (ACTIVITY_ENABLED || widget.kind !== 'activity'));
+  const hidden = layout.widgets.filter((widget) => !widget.visible && (guest ? ['weather', 'media', 'feed'].includes(widget.kind) : ACTIVITY_ENABLED || widget.kind !== 'activity'));
   const visibleCount = visible.length;
   const selected = layout.widgets.find((widget) => widget.id === selectedId && widget.visible);
   useEffect(() => {if (!selected) setSelectedId(null);}, [selected?.id]);
@@ -205,9 +206,9 @@ export default function WidgetCardSettings({onOpenPolls}: {onOpenPolls?: () => v
         <Text style={[styles.description, copy, {marginBottom: 0}]}>Choose a topic, then add a publisher’s feed. Each source becomes its own card.</Text>
         <FeedSourcePicker adding disabled={!ready} feedback={{url: addMessage.target, text: addMessage.text, error: addMessage.error}}
           onSelect={(feed) => add({id: `feed_${Array.from({length: 32}, () => Math.floor(Math.random() * 16).toString(16)).join('')}`, kind: 'feed', feed: {...feed, itemCount: 5}, visible: true, size: 'standard'})}/>
-        <Text style={[styles.description, copy, {marginBottom: 0}]}>Open a feed card to change its source. Use the companion site for custom URLs and titles.</Text>
+        <Text style={[styles.description, copy, {marginBottom: 0}]}>{guest ? 'Open a feed card to change its source.' : 'Open a feed card to change its source. Use the companion site for custom URLs and titles.'}</Text>
       </>)}
-      {(ACTIVITY_ENABLED ? ['activity', 'poll'] as const : ['poll'] as const).map((kind) => {
+      {(guest ? [] : ACTIVITY_ENABLED ? ['activity', 'poll'] as const : ['poll'] as const).map((kind) => {
         const choices = available.filter((widget) => widget.kind === kind);
         return section(kind, kind === 'activity' ? 'Shared activity' : 'Polls', `${choices.length} available to add`, <>
           <Text style={[styles.description, copy, {marginBottom: 0}]}>{kind === 'activity' ? 'Add a card for someone sharing activity with you.' : 'Add a poll so people can join from your TV.'}</Text>
@@ -219,11 +220,11 @@ export default function WidgetCardSettings({onOpenPolls}: {onOpenPolls?: () => v
           {kind === 'poll' && onOpenPolls && <Option label='Create a poll' compact style={cardStyles.addOption} onPress={onOpenPolls}/>}
         </>);
       })}
-      <View style={cardStyles.availability}>
+      {guest ? <ConnectPrompt title='More cards with a phone' text='Connect a phone to add your calendar, tasks, meals and household polls. The cards you set up here stay.'/> : <View style={cardStyles.availability}>
         {loading && <Text style={[styles.description, copy]}>Loading available cards…</Text>}
         {loadError !== '' && <Text accessibilityRole='alert' style={[styles.description, copy]}>{loadError}</Text>}
         <Option label='Refresh available cards' disabled={!ready || loading} compact style={cardStyles.addOption} onPress={() => setRefresh((value) => value + 1)}/>
-      </View>
+      </View>}
     </View>}
     </ScrollView>
     </View>

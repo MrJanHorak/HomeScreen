@@ -105,14 +105,14 @@ const GUEST_SOURCE = FEED_CATALOG.find(({title}) => title === "NASA News") || FE
 const GUEST_FEED: Widget = {...STARTER_FEED, feed: {url: GUEST_SOURCE.url, title: GUEST_SOURCE.title, itemCount: 5}};
 
 export function guestLayout<T extends Arranged>(appearance: T): T {
-  return arrange(appearance, {grid: GUEST_GRID}, [...widgetsOf(appearance).widgets, GUEST_FEED]);
+  const {widgets} = widgetsOf(appearance);
+  return arrange(appearance, {grid: GUEST_GRID}, widgets.some((widget) => widget.kind === "feed") ? widgets : [...widgets, GUEST_FEED]);
 }
+export const isGuestLayout = (appearance: Arranged): boolean =>
+  arrangement(widgetsOf(appearance)) === arrangement(widgetsOf(guestLayout(appearance)));
 /** After connecting, an untouched starting layout keeps its headlines and gains the calendar, tasks and meals. One the person arranged stays theirs. */
 export function connectedLayout<T extends Arranged>(appearance: T): T {
-  const now = widgetsOf(appearance);
-  const start = now.widgets.some((widget) => widget.kind === "feed") ?
-    arrangement(widgetsOf(arrange(appearance, {grid: GUEST_GRID}, now.widgets))) : null;
-  return arrangement(now) === start ? applyLayout(appearance, "paper") : appearance;
+  return isGuestLayout(appearance) ? applyLayout(appearance, "paper") : appearance;
 }
 
 /** Which cards show and where, ignoring hidden cards and styling. */

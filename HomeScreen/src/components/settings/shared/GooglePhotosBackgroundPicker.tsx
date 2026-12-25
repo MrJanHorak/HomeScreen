@@ -3,7 +3,9 @@ import Text from '../../shared/ReadingText';
 import React, { useCallback, useEffect, useState } from 'react';
 import {Image, Linking, StyleSheet, View} from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
+import { useAuth } from '../../../context/AuthContext';
 import { useAppearance, useTheme } from '../../../theme/ThemeContext';
+import ConnectPrompt from './ConnectPrompt';
 import {
   beginGooglePhotosConnection,
   createGooglePhotosSession,
@@ -13,11 +15,17 @@ import {
 
 type Phase = 'idle' | 'connecting' | 'consent' | 'picking';
 
-export default function GooglePhotosBackgroundPicker({
-  purpose = 'background',
-}: {
+interface Props {
   purpose?: 'background' | 'ambient';
-}) {
+}
+export default function GooglePhotosBackgroundPicker(props: Props) {
+  const { guest } = useAuth();
+  return guest
+    ? <ConnectPrompt icon='image-multiple-outline' title='Your own photos' text='Connect a phone to choose photos from Google Photos.' />
+    : <PhotosPicker {...props} />;
+}
+
+function PhotosPicker({ purpose = 'background' }: Props) {
   const theme = useTheme();
   const {
     ready,
