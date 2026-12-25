@@ -35,11 +35,11 @@ export function getWeatherForLocation(
 ): ExtendedWeather {
   return {
     ...(weather || { temp: '--', condition: 'Loading weather' }),
-    location: `${location.name} (${location.query})`,
+    location: location.name === location.query ? location.name : `${location.name} (${location.query})`,
   };
 }
 
-export async function loadStoredLocations(uid: string): Promise<{
+export async function loadStoredLocations(uid: string, defaults = DEFAULT_LOCATIONS): Promise<{
   locations: SavedLocation[];
   activeId: string;
 }> {
@@ -52,7 +52,7 @@ export async function loadStoredLocations(uid: string): Promise<{
       AsyncStorage.getItem(userKey(STORAGE_KEY_LOCATIONS, uid)),
       AsyncStorage.getItem(userKey(STORAGE_KEY_ACTIVE_LOC, uid)),
     ]);
-    const parsed: unknown = rawLocs ? JSON.parse(rawLocs) : DEFAULT_LOCATIONS;
+    const parsed: unknown = rawLocs ? JSON.parse(rawLocs) : defaults;
     const locations =
       Array.isArray(parsed) &&
       parsed.length > 0 &&
@@ -64,7 +64,7 @@ export async function loadStoredLocations(uid: string): Promise<{
           typeof loc.query === 'string',
       )
         ? (parsed as SavedLocation[])
-        : DEFAULT_LOCATIONS;
+        : defaults;
     const defaultLoc = locations.find((loc) => loc.isDefault) || locations[0];
     const activeId =
       rawActive && locations.some((loc) => loc.id === rawActive)
@@ -73,7 +73,7 @@ export async function loadStoredLocations(uid: string): Promise<{
     return { locations, activeId };
   } catch (error) {
     console.warn('Failed to load stored locations:', error);
-    return { locations: DEFAULT_LOCATIONS, activeId: DEFAULT_LOCATIONS[0].id };
+    return { locations: defaults, activeId: defaults[0].id };
   }
 }
 

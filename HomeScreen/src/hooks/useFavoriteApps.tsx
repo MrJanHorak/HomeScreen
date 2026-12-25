@@ -45,6 +45,7 @@ interface FavoriteAppsContextValue {
 }
 
 const STORAGE_PREFIX = '@tv_favorite_apps_v1:';
+const STARTING_APPS = 12;
 const EMPTY: FavoriteAppPreferences = { visible: false, packages: [] };
 const nativeApps =
   Platform.OS === 'android'
@@ -59,9 +60,10 @@ export function FavoriteAppsProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const { user } = useAuth();
+  const { guest, profileId: uid } = useAuth();
   const [preferences, setPreferences] = useState<FavoriteAppPreferences>(EMPTY);
   const [loaded, setLoaded] = useState(false);
+  const [chosen, setChosen] = useState(false);
   const [availableApps, setAvailableApps] = useState<LaunchableApp[]>([]);
   const [status, setStatus] =
     useState<FavoriteAppsContextValue['status']>('loading');
@@ -97,14 +99,16 @@ export function FavoriteAppsProvider({
     let active = true;
     setLoaded(false);
     setPreferences(EMPTY);
-    if (!user)
+    if (!uid)
       return () => {
         active = false;
       };
-    void AsyncStorage.getItem(`${STORAGE_PREFIX}${user.uid}`)
+    setChosen(false);
+    void AsyncStorage.getItem(`${STORAGE_PREFIX}${uid}`)
       .then((saved) => {
         if (!active) return;
         if (saved) {
+          setChosen(true);
           const parsed: unknown = JSON.parse(saved);
           if (parsed && typeof parsed === 'object') {
             const value = parsed as Partial<FavoriteAppPreferences>;
@@ -130,15 +134,22 @@ export function FavoriteAppsProvider({
     return () => {
       active = false;
     };
-  }, [user?.uid]);
+  }, [uid]);
+
+  // Without an account nobody has picked favorites yet, so show installed apps straight away.
+  useEffect(() => {
+    if (!guest || !loaded || chosen || status !== 'ready' || !availableApps.length) return;
+    setPreferences({visible: true, packages: availableApps.slice(0, STARTING_APPS).map((app) => app.packageName)});
+    setChosen(true);
+  }, [guest, loaded, chosen, status, availableApps]);
 
   useEffect(() => {
-    if (!loaded || !user) return;
+    if (!loaded || !uid || (guest && !chosen)) return;
     void AsyncStorage.setItem(
-      `${STORAGE_PREFIX}${user.uid}`,
+      `${STORAGE_PREFIX}${uid}`,
       JSON.stringify(preferences),
     ).catch((error) => console.warn('Could not save favorite apps:', error));
-  }, [loaded, preferences, user?.uid]);
+  }, [loaded, chosen, guest, preferences, uid]);
 
   useEffect(() => {
     void refresh(false);
@@ -166,7 +177,7 @@ export function FavoriteAppsProvider({
     };
     syncState.current = state;
     let active = true;
-    if (!loaded || !user || status !== 'ready')
+    if (!loaded || !uid || guest || status !== 'ready')
       return () => {
         active = false;
       };
@@ -220,12 +231,13 @@ export function FavoriteAppsProvider({
       clearInterval(timer);
       foreground.remove();
     };
-  }, [loaded, user?.uid, availableApps, status]);
+  }, [loaded, uid, guest, availableApps, status]);
 
   const changePreferences = useCallback(
     async (
       change: (current: FavoriteAppPreferences) => FavoriteAppPreferences,
     ) => {
+      if (guest) { setPreferences(change); return; }
       const state = syncState.current;
       if (!state.ready || state.busy) {
         setSyncError('Favorite apps are syncing. Try again shortly.');
@@ -255,7 +267,7 @@ export function FavoriteAppsProvider({
         state.busy = false;
       }
     },
-    [],
+    [guest],
   );
 
   const setVisible = useCallback(

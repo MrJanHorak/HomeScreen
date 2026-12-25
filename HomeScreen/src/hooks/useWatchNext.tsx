@@ -79,8 +79,8 @@ export function watchNextKey(item: WatchNextItem): string {
 }
 
 export function WatchNextProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
-  const uid = user?.uid || '';
+  const { profileId } = useAuth();
+  const uid = profileId || '';
   const preferenceKey = `${PREFERENCES_KEY}:${uid}`;
   const [rawItems, setRawItems] = useState<WatchNextItem[]>([]);
   const [preferences, setPreferences] = useState<WatchPreferences | null>(null);

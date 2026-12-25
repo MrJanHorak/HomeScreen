@@ -2,7 +2,7 @@ import {createContext, useContext, useEffect, useState} from 'react';
 import type {ReactNode} from 'react';
 import {AppState} from 'react-native';
 import {loadFeedCache, saveFeedCache} from '../services/feedCache';
-import {fetchFeeds} from '../services/api';
+import {fetchFeeds, fetchGuestFeeds} from '../services/api';
 import {useAuth} from './AuthContext';
 import {useAppearance} from '../theme/ThemeContext';
 import type {FeedResult} from '../../../server/functions/src/utils/feedConfig';
@@ -14,10 +14,10 @@ const FeedVisibilityContext = createContext<(visible: boolean) => void>(() => un
 export const useFeeds = () => useContext(FeedsContext);
 export const useFeedVisibility = () => useContext(FeedVisibilityContext);
 export function FeedsProvider({children}: {children: ReactNode}) {
-  const {user} = useAuth(); const uid = user?.uid;
+  const {guest, profileId: uid} = useAuth();
   const {appearance, ready} = useAppearance(); const [visible, setVisible] = useState(true);
   const [store, setStore] = useState<FeedStore>(empty);
-  const [owner, setOwner] = useState<string | undefined>(undefined);
+  const [owner, setOwner] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const urlsKey = JSON.stringify([...new Set((appearance.widgetLayout?.widgets || []).filter((w) => w.visible && w.kind === 'feed' && w.feed).map((w) => w.feed!.url))].sort());
   useEffect(() => {
@@ -32,7 +32,7 @@ export function FeedsProvider({children}: {children: ReactNode}) {
       if (!active || pending || AppState.currentState === 'background') return;
       pending = true; controller = new AbortController(); const timeout = setTimeout(() => controller?.abort(), 25000);
       try {
-        const result = await fetchFeeds(urls, controller.signal); if (!active) return;
+        const result = await (guest ? fetchGuestFeeds : fetchFeeds)(urls, controller.signal); if (!active) return;
         const feeds = Object.fromEntries(result.feeds.filter((feed) => urls.includes(feed.url)).map((feed) =>
           [feed.url, feed.stale && !feed.articles.length && lastFeeds[feed.url]?.articles.length ? {...lastFeeds[feed.url], stale: true, error: feed.error} : feed]));
         lastFeeds = feeds; setStore({...empty, feeds, loading: false, offline: false});
@@ -58,6 +58,6 @@ export function FeedsProvider({children}: {children: ReactNode}) {
     })();
     const sub = AppState.addEventListener('change', (state) => {clearTimeout(timer); if (state === 'active') void refresh();});
     return () => {active = false; clearTimeout(timer); controller?.abort(); sub.remove();};
-  }, [uid, ready, urlsKey, visible, revision]);
+  }, [uid, guest, ready, urlsKey, visible, revision]);
   return <FeedVisibilityContext.Provider value={setVisible}><FeedsContext.Provider value={{...(owner === uid ? store : empty), refresh: () => setRevision((value) => value + 1)}}>{children}</FeedsContext.Provider></FeedVisibilityContext.Provider>;
 }

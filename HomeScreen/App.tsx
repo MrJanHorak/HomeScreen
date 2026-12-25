@@ -30,13 +30,13 @@ function StartupScreen() {
 }
 
 function Root() {
-  const { user, initializing } = useAuth();
+  const { profileId, initializing } = useAuth();
   const { ready } = useAppearance();
-  if (initializing || (user && !ready)) return <StartupScreen />;
+  if (initializing || (profileId && !ready)) return <StartupScreen />;
 
-  // DashboardProvider only mounts once signed in, so it never fetches anonymously
-  return user ? (
-    <DashboardProvider key={user.uid}>
+  // A TV without an account has its own profile, so only connecting one shows the pairing screen.
+  return profileId ? (
+    <DashboardProvider key={profileId}>
       <WatchNextProvider>
         <FavoriteAppsProvider>
           <PeopleProvider><PollsProvider><FeedsProvider><HomeScreen /></FeedsProvider></PollsProvider></PeopleProvider>
@@ -50,20 +50,22 @@ function Root() {
 
 function ThemedScreen() {
   const { appearance, photoDataUrl, ready } = useAppearance();
-  const {user, initializing} = useAuth();
+  const {profileId, initializing, cancelConnect} = useAuth();
+  const connecting = !initializing && !profileId;
   const [showExitConfirmation, setShowExitConfirmation] = useState(false);
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      setShowExitConfirmation(true);
+      if (connecting) cancelConnect();
+      else setShowExitConfirmation(true);
       return true;
     });
     return () => subscription.remove();
-  }, []);
+  }, [connecting, cancelConnect]);
 
   // Avoid decoding the default photo while the account's saved background loads.
-  const backgroundReady = !initializing && (!user || ready);
+  const backgroundReady = !initializing && (!profileId || ready);
   const selectedBackground = !backgroundReady ? undefined : appearance.background === 'google-photo' && photoDataUrl
     ? { uri: photoDataUrl }
     : appearance.background === 'photo' ? backgroundImage : undefined;

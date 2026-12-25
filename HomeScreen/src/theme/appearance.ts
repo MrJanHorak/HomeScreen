@@ -6,7 +6,7 @@ import type { PaletteChoice } from './tvTheme';
 import { normalizeHexColor } from './tvTheme';
 import { DASHBOARD_CARD_IDS, validGrid } from '../../../server/functions/src/utils/dashboardLayout';
 import type { DashboardGridLayout } from '../../../server/functions/src/utils/dashboardLayout';
-import { rowLayoutCards } from '../../../server/functions/src/utils/layouts';
+import { guestLayout, rowLayoutCards } from '../../../server/functions/src/utils/layouts';
 import { validCardStyles } from '../../../server/functions/src/utils/cardStyle';
 import type { CardStyles } from '../../../server/functions/src/utils/cardStyle';
 import {validWidgetLayout} from '../../../server/functions/src/utils/widgets';
@@ -108,6 +108,9 @@ export const DEFAULT_APPEARANCE: DashboardAppearance = {
   cardStyles: {},
   ambient: DEFAULT_AMBIENT,
 };
+
+/** What a TV shows before anyone connects an account. */
+export const GUEST_APPEARANCE: DashboardAppearance = guestLayout(DEFAULT_APPEARANCE);
 
 /** One or two TV rows, with the card order and widths shared by the picker preview. */
 export function getCardRows(cards: CardPreference[]): CardPreference[][] {

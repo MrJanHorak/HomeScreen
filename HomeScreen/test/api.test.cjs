@@ -55,6 +55,17 @@ test('authenticated TV requests retain token, timezone and encoded city', async 
   assert.ok(calls[1].url.endsWith('city=Denver%2C%20CO%20%26%20US'));
 });
 
+test('weather and headlines without an account send no identity', async (t) => {
+  const {api} = setup(t);
+  const calls = [];
+  t.mock.method(global, 'fetch', async (url, options) => {calls.push({url, options}); return Response.json({feeds: []});});
+  await api.fetchGuestWeather('Köln & Bonn');
+  await api.fetchGuestFeeds(['https://news.example.org/rss']);
+  assert.ok(calls[0].url.endsWith('/guestContent?city=K%C3%B6ln%20%26%20Bonn'));
+  assert.deepEqual(JSON.parse(calls[1].options.body), {urls: ['https://news.example.org/rss']});
+  assert.ok(calls.every(({options}) => !('Authorization' in options.headers)));
+});
+
 test('dashboard poll creation sends the TV token, clock and stable retry ID', async (t) => {
   const {api} = setup(t); const requestId = 'a'.repeat(32);
   const definition = {question: 'Dinner?', options: [{id: 'a', label: 'Soup'}, {id: 'b', label: 'Pizza'}]};
