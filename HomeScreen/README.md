@@ -277,4 +277,4 @@ Weather data is provided by [OpenWeather](https://openweathermap.org/). Images i
 | `jonatan-pie-h8nxGssjQXs-unsplash.jpg` | Not used yet | [Jonatan Pie](https://unsplash.com/@r3dmax) on [Unsplash](https://unsplash.com/photos/silhouette-of-off-road-car-h8nxGssjQXs) |
 | `heic1518a.jpg`, `heic1520a.jpg` | Not used yet | ESA/Hubble & NASA, from [esahubble.org](https://esahubble.org), credit required |
 
-Third-party assets retain their own terms. This repository is currently a personal development project; see [LICENSE](LICENSE) for the app's license text.
+Third-party assets retain their own terms. HomeScreen itself is proprietary, all rights reserved; see [LICENSE](../LICENSE). The project began from Expo's MIT-licensed template, whose notice is kept in [EXPO_TEMPLATE_LICENSE.txt](EXPO_TEMPLATE_LICENSE.txt).

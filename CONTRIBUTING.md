@@ -12,6 +12,7 @@ Check for an existing report. Describe what you expected, what happened, your en
 2. Keep the change focused. Explain why it is needed and link the relevant issue.
 3. Run the relevant checks or manual reproduction. Say what passed and what you could not test. Add or update tests or documentation when they would help.
 4. Identify any third-party code, data, or assets and their licenses. Submit only material you have permission to share. Do not include secrets or private information.
+5. HomeScreen is proprietary (see [LICENSE](LICENSE)). By submitting a contribution you confirm it is yours to give, and you allow Jan Horak to use, change, distribute and sell it as part of HomeScreen without payment.
 
 ## Project-specific checks
 

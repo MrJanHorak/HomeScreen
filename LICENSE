@@ -1,0 +1,31 @@
+Copyright (c) 2026 Jan Horak. All rights reserved.
+
+This repository contains the source code, designs, text and artwork of the
+application currently called HomeScreen, including its TV app, companion
+website and backend (together, the "Software"). The Software is proprietary.
+
+1. No licence is granted. Except as stated below, you may not use, copy,
+   modify, merge, publish, distribute, sublicense, sell, host or create
+   derivative works from the Software, in whole or in part, without prior
+   written permission from Jan Horak.
+
+2. Viewing on GitHub. While this repository is public, you may view it, and you
+   have the limited rights that GitHub's Terms of Service give its users in
+   public repositories. No other rights follow from the repository being public.
+
+3. Published apps. Anyone who obtains the app from an app store or uses the
+   hosted service does so under the terms presented there, not under this file.
+
+4. Third-party material. Parts of this repository belong to others and stay
+   under their own licences, which this file does not limit. See
+   HomeScreen/THIRD_PARTY_NOTICES.md, HomeScreen/EXPO_TEMPLATE_LICENSE.txt,
+   HomeScreen/assets/fonts and the image list in HomeScreen/README.md.
+
+5. Earlier versions. This licence applies from the commit that introduced it. It
+   does not withdraw rights already granted with earlier versions.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. TO THE EXTENT PERMITTED BY LAW, THE
+COPYRIGHT HOLDER IS NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING
+FROM THE SOFTWARE OR ITS USE.
