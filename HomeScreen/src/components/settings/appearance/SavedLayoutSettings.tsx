@@ -5,7 +5,7 @@ import {useAuth} from '../../../context/AuthContext';
 import {getSavedDashboardLayouts} from '../../../services/api';
 import {useAppearance, useTheme} from '../../../theme/ThemeContext';
 import {normalizeAppearance} from '../../../theme/appearance';
-import {READY_LAYOUTS, rowLayoutCards} from '../../../../../server/functions/src/utils/layouts';
+import {applyLayout, currentLayout, READY_LAYOUTS} from '../../../../../server/functions/src/utils/layouts';
 import type {ReadyLayoutId} from '../../../../../server/functions/src/utils/layouts';
 import type {SavedDesign} from '../../../../../server/functions/src/utils/appearanceLibrary';
 import Option from './AppearanceOption';
@@ -29,13 +29,17 @@ export default function SavedLayoutSettings() {
       .finally(() => {if (active) setLoading(false);});
     return () => {active = false;};
   }, [ready, user?.uid, refresh]);
+  const active = currentLayout(appearance);
   const copy = {color: theme.colors.textSecondary};
   return <>
+    <Text style={[styles.description, copy]}>Moves your cards without changing colors, fonts or photos. Cards a layout leaves out are hidden, and you can show them again in Cards. Morning paper adds a headlines card if you have none; change its source there too.</Text>
     <View style={styles.options}>
-      {(Object.entries(READY_LAYOUTS) as [ReadyLayoutId, typeof READY_LAYOUTS[ReadyLayoutId]][]).map(([id, preset]) => <Option key={id} label={preset.label} subtitle={preset.description}
-        preview={<LayoutPreview cards={rowLayoutCards(preset.rows)} appearance={{...appearance, widgetLayout: null, grid: null}}/>}
-        selected={appearance.layout === id && !appearance.widgetLayout?.grid && !appearance.grid}
-        disabled={!ready} onPress={() => selectLayout(id)}/>) }
+      {(Object.keys(READY_LAYOUTS) as ReadyLayoutId[]).map((id) => {
+        const arranged = applyLayout(appearance, id);
+        return <Option key={id} label={READY_LAYOUTS[id].label} subtitle={READY_LAYOUTS[id].description}
+          preview={<LayoutPreview cards={arranged.cards} appearance={arranged}/>}
+          selected={active === id} disabled={!ready} onPress={() => selectLayout(id)}/>;
+      })}
     </View>
     <Text style={[styles.heading, {color: theme.colors.textPrimary}]}>Saved companion layouts</Text>
     <Text style={[styles.description, copy]}>Saved designs from Dashboard Studio. Selecting one applies its cards, placement, colors, and background to your linked TVs.</Text>

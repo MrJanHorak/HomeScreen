@@ -49,6 +49,12 @@ photo pan/zoom, and plasma movement. Photos and information still rotate; the
 ambient information block changes corner every 90 seconds to avoid keeping it in
 one position. Ambient animation loops and timers stop when backgrounded.
 
+## Ready-made layouts
+
+Settings → **Layout** offers three row layouts and six grid layouts: Calendar wall,
+Photo first, Movie night, Kitchen, Side panel and Morning paper. A layout moves cards
+and hides the ones it leaves out. Colors, fonts, photos and card styles stay the same.
+
 ## Themes, fonts and card looks
 
 Settings → **Themes** sets the colors, font, card look and background in one step

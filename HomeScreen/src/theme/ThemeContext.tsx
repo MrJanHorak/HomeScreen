@@ -11,14 +11,14 @@ import {normalizeReading} from '../../../server/functions/src/utils/reading';
 import type {ReadingPreference} from '../../../server/functions/src/utils/reading';
 import {displayFont, normalizeLook} from '../../../server/functions/src/utils/look';
 import type {Look} from '../../../server/functions/src/utils/look';
-import {rowLayoutCards} from '../../../server/functions/src/utils/layouts';
+import {applyLayout} from '../../../server/functions/src/utils/layouts';
 import type {ReadyLayoutId} from '../../../server/functions/src/utils/layouts';
 import {applyTheme, clearCardStyles} from '../../../server/functions/src/utils/themes';
 import type {ThemeId} from '../../../server/functions/src/utils/themes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {markStartup} from '../services/startupTiming';
 import { AppState, Platform } from 'react-native';
-import {validWidgetLayout, legacyWidgetProjection, widgetsFromLegacy} from '../../../server/functions/src/utils/widgets';
+import {validWidgetLayout, legacyWidgetProjection} from '../../../server/functions/src/utils/widgets';
 import type {WidgetLayout} from '../../../server/functions/src/utils/widgets';
 import {
   getSavedGooglePhoto,
@@ -47,7 +47,7 @@ const ThemeContext = createContext<TVThemeType>(TVTheme);
 interface AppearanceContextValue {
   appearance: DashboardAppearance;
   ready: boolean;
-  selectLayout: (layout: ReadyLayoutId) => void;
+  selectLayout: (id: ReadyLayoutId) => void;
   selectPalette: (palette: PaletteChoice) => void;
   setReadingPreference: (reading: ReadingPreference) => void;
   setLook: (changes: Partial<Look>) => void;
@@ -262,17 +262,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       ready,
       photoDataUrl,
       ambientPhotos,
-      selectLayout: (layout) =>
-        setAppearance((current) => {
-          const cards = rowLayoutCards(layout);
-          if (!current.widgetLayout) return {...current, layout, grid: null, cards};
-          const base = widgetsFromLegacy(cards, null, current.cardStyles);
-          const widgetLayout: WidgetLayout = {...base, widgets: [
-            ...base.widgets.map((widget) => ({...current.widgetLayout!.widgets.find((item) => item.id === widget.id), ...widget})),
-            ...current.widgetLayout.widgets.filter((widget) => widget.id !== widget.kind).map((widget) => ({...widget, visible: false})),
-          ]};
-          return {...current, layout, widgetLayout, ...legacyWidgetProjection(widgetLayout)};
-        }),
+      selectLayout: (id) => setAppearance((current) => applyLayout(current, id)),
       setReadingPreference: (reading) => setAppearance((current) => ({...current, reading: normalizeReading(reading)})),
       setLook: (changes) => setAppearance((current) => ({...current, look: normalizeLook({...current.look, ...changes})})),
       selectTheme: (id) => setAppearance((current) => applyTheme(current, id)),

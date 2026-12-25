@@ -77,7 +77,15 @@ RGBA generation, and estimated-composite text contrast share
 surface, leaving text/artwork unaffected. The TV scopes foreground theme colors
 to the card; actual contrast at low opacity depends on the background photograph.
 
-The ready-made layouts live in [`layouts.ts`](../functions/src/utils/layouts.ts). They
+The ready-made layouts live in [`layouts.ts`](../functions/src/utils/layouts.ts). A
+layout is either automatic rows or exact places on the grid, and it only sets which
+cards show and where. `applyLayout` always writes a `widgetLayout` plus its legacy
+projection, hides the other cards instead of removing them, and keeps every card's
+style. Movie night uses an existing poll or falls back to the schedule. Morning paper
+uses an existing feed or adds one starter feed. Nothing records which layout was
+chosen; `currentLayout` compares the arrangement.
+
+Layouts
 leave Activity out, because version 1 ships without it; the card stays available as a
 hidden choice, and layouts people already saved do not change. Wellness is parked
 there until Activity returns, and saved designs that name it still validate.
@@ -162,7 +170,8 @@ viewport and keeps the selected tile fully visible, including the first/last app
 
 TV colors/backgrounds and ambient settings preserve the grid. TV row arrangement
 controls are disabled while it is active and point users to the companion QR.
-Choosing a TV preset or restoring defaults explicitly switches back to rows.
+Choosing a row layout or restoring defaults switches back to rows; the other
+ready-made layouts use the grid.
 Choosing a companion starting preset resets the current arrangement while
 preserving the selected rows/free-layout mode.
 
