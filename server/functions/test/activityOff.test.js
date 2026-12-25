@@ -38,7 +38,7 @@ test('the dashboard never contacts Google Fit and keeps the response shape older
   assert.equal(summary.health.stepGoal, 8000); assert.deepEqual(summary.health.weekly, []);
   assert.equal(summary.sources.calendar.status, 'ok');
 });
-test('activity consent, invitations and Health tools are closed; shared data is empty', async (t) => {
+test('activity consent, invitations and the Health connection are closed; shared data is empty', async (t) => {
   t.mock.method(requestAuth, 'authenticatedIdentity', async () => ({userId: 'owner', owner: true, deviceId: null, authTimeSeconds: 1}));
   for (const [handler, req] of [[handleBeginGoogleActivity, request('POST')], [handleBeginGoogleHealth, request('POST', {consent: true})],
     [handlePeople, request('POST', {action: 'invite'})], [handlePeople, request('GET', {}, {invite: 'abc'})]]) {
@@ -53,4 +53,7 @@ test('someone who shared activity earlier can still disconnect', async (t) => {
   const cleared = t.mock.method(require('../lib/services/activitySharing'), 'clearActivitySharing', async () => {});
   const res = response(); await handlePeople(request('POST', {action: 'disconnect'}), res);
   assert.equal(res.code, 200); assert.equal(cancelled.mock.calls.length, 1); assert.equal(cleared.mock.calls.length, 1);
+});
+test('no Google Health function is deployed', () => {
+  assert.deepEqual(Object.keys(require('../lib/index')).filter((name) => /health/i.test(name)), []);
 });

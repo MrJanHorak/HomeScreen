@@ -120,18 +120,6 @@ test('activity consent requests only activity scopes, requires explicit sharing 
   t.mock.method(requestAuth, 'authenticatedIdentity', async () => ({userId: 'owner', owner: false}));
   const tv = response(); await handleBeginGoogleActivity(request('POST', {...profile, consent: true}), tv); assert.equal(tv.code, 403);
 });
-test('Health test disconnect cancels pending consent and preserves the Fit connection', async (t) => {
-  const f = fixture(t, {'users/owner/activity/connection': {google: {refreshToken: 'fit'}},
-    'users/owner/activity/googleHealth': {google: {refreshToken: 'health'}}});
-  const res = response(); await handlePeople(request('POST', {action: 'disconnectHealthTest'}), res);
-  assert.equal(res.code, 200);
-  assert.equal(f.records.has('users/owner/activity/googleHealth'), false);
-  assert.equal(f.records.get('users/owner/activity/connection').google.refreshToken, 'fit');
-  assert.equal(f.records.get('account_security/owner').version, 1);
-  t.mock.method(requestAuth, 'authenticatedIdentity', async () => ({userId: 'owner', owner: false}));
-  const tv = response(); await handlePeople(request('POST', {action: 'disconnectHealthTest'}), tv);
-  assert.equal(tv.code, 400);
-});
 test('participants and dashboard owners can revoke a share, while other accounts and another TV cannot', async (t) => {
   const f = await join(t);
   await assert.rejects(sharing.removeActivityShare(f.id, 'stranger', true), /unavailable/);

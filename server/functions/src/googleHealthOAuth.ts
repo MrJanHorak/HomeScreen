@@ -6,7 +6,7 @@ import {CodeChallengeMethod} from "google-auth-library";
 import * as crypto from "crypto";
 import {db, getAuthorizationVersion, recordUserQuota} from "./utils/db";
 import {authenticatedIdentity} from "./utils/requestAuth";
-import {healthTestEnabled} from "./utils/features";
+import {googleHealthEnabled} from "./utils/features";
 import {logSafeError} from "./utils/safeLog";
 import {completeGoogleHealthConsent, GOOGLE_HEALTH_ACTIVITY_SCOPE} from "./services/googleHealthConsent";
 
@@ -23,7 +23,7 @@ function setting(name: string): string {
 }
 function returnToPeople(res: Response, result: "connected" | "denied" | "error"): void {
   const url = new URL("/people", setting("PAIRING_URL"));
-  url.searchParams.set("result", `health_test_${result}`);
+  url.searchParams.set("result", `health_${result}`);
   res.redirect(303, url.toString());
 }
 
@@ -37,7 +37,7 @@ export async function handleBeginGoogleHealth(req: Request, res: Response): Prom
   if (req.method !== "POST") {
     res.status(405).json({error: "Method not allowed"}); return;
   }
-  if (!healthTestEnabled()) {
+  if (!googleHealthEnabled()) {
     res.status(404).json({error: "Google Health connection is unavailable."}); return;
   }
   const identity = await authenticatedIdentity(req);
@@ -96,7 +96,7 @@ export async function handleGoogleHealthOAuthCallback(req: Request, res: Respons
   if (req.method !== "GET") {
     res.status(405).send("Method not allowed"); return;
   }
-  if (!healthTestEnabled()) {
+  if (!googleHealthEnabled()) {
     res.status(404).send("Google Health connection is unavailable."); return;
   }
   const state = req.query.state;

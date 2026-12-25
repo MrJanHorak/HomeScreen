@@ -1,5 +1,11 @@
 # Activity migration feasibility — October 28, 2026
 
+> **December 25, 2026:** Activity is left out of version 1. The four comparison tools described below
+> (`googleHealthTest`, `googleHealthComparison`, `googleHealthCalorieSources` and
+> `googleHealthCalorieWindows`) and their panel on the People page were removed; they remain in Git
+> history at `79e0230`. The Google Health connection, reader and summary code stays in the repository with
+> its tests, but its two functions are no longer exported. Export them again when Activity returns.
+
 ## Decision and evidence
 
 Investigate a Google Health API server adapter first, but do not switch providers

@@ -201,6 +201,7 @@ test('deleting an account requires a recent owner sign-in before any database ac
 test('Google disconnect clears credentials and cache and revokes managed TVs', async (t) => {
   const f = fixture(t, {'users/owner': {google: {refreshToken: 'fixture'}, googleTasks: {refreshToken: 'fixture'}, stepGoal: 9000},
     'users/owner/cache/dashboard': {tasks: ['private']},
+    'users/owner/activity/googleHealth': {google: {refreshToken: 'fixture'}},
     'users/owner/devices/aaa': {revokedAtMs: 0}});
   t.mock.method(requestAuth, 'authenticatedIdentity', async () => ({userId: 'owner', owner: true, deviceId: null}));
   t.mock.method(database.auth, 'revokeRefreshTokens', async () => {});
@@ -217,6 +218,7 @@ test('Google disconnect clears credentials and cache and revokes managed TVs', a
   assert.equal(res.code, 200);
   assert.deepEqual(f.records.get('users/owner'), {stepGoal: 9000});
   assert.equal(f.records.has('users/owner/cache/dashboard'), false);
+  assert.equal(f.records.has('users/owner/activity/googleHealth'), false);
   assert.ok(f.records.get('users/owner/devices/aaa').revokedAtMs > 0);
   assert.equal(database.auth.revokeRefreshTokens.mock.callCount(), 1);
   assert.equal(f.records.get('account_security/owner').version, 1);

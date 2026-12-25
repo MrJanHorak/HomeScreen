@@ -6,46 +6,12 @@ import type {PeopleSettings, PeopleInvitation} from '../../../../../shared/src/p
 import './people.css';
 
 type Request = ReturnType<typeof createApiClient>;
-type HealthTestResult = {status: 'ok'; refreshVerified?: boolean; coverage: Record<string, {available: number; missing: number; unavailable: number; today: string}>} |
-  {status: 'not_connected' | 'reconnect' | 'unavailable'};
-type Difference = {status: 'compared'; percent: number} | {status: 'health_missing' | 'health_unavailable' | 'fit_zero_or_missing' | 'fit_missing'};
-type HealthComparison = {status: 'ok'; days: {date: string; steps: Difference; distance: Difference; calories: Difference; googleCalories: Difference; wearableCalories: Difference}[]} |
-  {status: 'fit_not_connected' | 'health_not_connected' | 'fit_unavailable' | 'health_reconnect' | 'health_unavailable'};
-type SourceDifference = {status: 'compared'; percent: number} | {status: 'missing' | 'unavailable' | 'baseline_missing' | 'baseline_unavailable' | 'baseline_zero'};
-type CalorieSources = {status: 'ok'; days: {date: string; google: SourceDifference; wearables: SourceDifference}[]} |
-  {status: 'not_connected' | 'reconnect' | 'unavailable'};
-type WindowCounts = {status: 'ok' | 'unavailable'; higher: number; lower: number; similar: number; missing: number; baselineZero: number};
-type CalorieWindows = {status: 'ok'; date: string; hours: number; google: WindowCounts; wearables: WindowCounts} | {status: 'not_connected'};
-function windowText(label: string, value: WindowCounts): string {
-  if (value.status !== 'ok') return `${label}: unavailable.`;
-  return `${label}: ${value.higher} higher, ${value.lower} lower, ${value.similar} similar, ${value.missing} missing, ${value.baselineZero} baseline zero.`;
-}
-function previousLocalDate(): string {
-  const date = new Date(); date.setDate(date.getDate() - 1);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-function sourceDifferenceText(value: SourceDifference): string {
-  if (value.status === 'compared') return `${value.percent > 0 ? '+' : ''}${value.percent}%`;
-  return value.status.replaceAll('_', ' ');
-}
-function differenceText(value: Difference): string {
-  if (value.status === 'compared') return `${value.percent > 0 ? '+' : ''}${value.percent}%`;
-  if (value.status === 'fit_zero_or_missing') return 'Fit zero or missing';
-  if (value.status === 'fit_missing') return 'Fit unavailable';
-  return value.status === 'health_missing' ? 'Health missing' : 'Health unavailable';
-}
 function PeopleManager({request, invite}: {request: Request; invite: string | null}) {
   const [data, setData] = useState<PeopleSettings | null>(null);
   const [target, setTarget] = useState<{dashboardName: string; expiresAtMs: number} | null>(null);
   const [invitation, setInvitation] = useState<PeopleInvitation | null>(null);
   const [name, setName] = useState(''); const [stepGoal, setStepGoal] = useState(10000); const [distanceGoal, setDistanceGoal] = useState(8);
   const [consent, setConsent] = useState(false); const [busy, setBusy] = useState(false); const [message, setMessage] = useState('');
-  const [healthConsent, setHealthConsent] = useState(false);
-  const [healthResult, setHealthResult] = useState<HealthTestResult | null>(null);
-  const [comparison, setComparison] = useState<HealthComparison | null>(null);
-  const [calorieSources, setCalorieSources] = useState<CalorieSources | null>(null);
-  const [windowDate, setWindowDate] = useState(previousLocalDate);
-  const [calorieWindows, setCalorieWindows] = useState<CalorieWindows | null>(null);
   const [confirm, setConfirm] = useState('');
   const mounted = useRef(true);
   async function load() {
@@ -106,74 +72,6 @@ function PeopleManager({request, invite}: {request: Request; invite: string | nu
       </div>}
     </ConnectionPanel>}
     {!invite && data && <>
-      {(data.healthTest?.available || data.healthTest?.connected) && <section className="people-panel">
-        <h2>Google Health test connection</h2>
-        <p>Connect your own Google Health account for testing. Your dashboard and shared activity will continue to use Google Fit.</p>
-        <p className="field-hint">{data.healthTest.connected ? 'A test connection is saved.' : 'No test connection is saved.'} Google Health must already be linked to your Google account.</p>
-        {data.healthTest.available && <form onSubmit={(e) => {e.preventDefault(); void run(async () => {
-          const result = await request('beginGoogleHealth', 'POST', {consent: healthConsent});
-          if (mounted.current) window.location.assign(googleAuthorizationUrl(result, 'Could not start Google Health consent.'));
-        });}}>
-          <label className="people-consent"><input type="checkbox" required checked={healthConsent} onChange={(e) => setHealthConsent(e.target.checked)}/>
-            I agree to connect my Google Health activity data for testing.</label>
-          <button className="button button-primary" type="submit" disabled={busy || !healthConsent}>{data.healthTest.connected ? 'Reconnect Google Health test' : 'Connect Google Health test'}</button>
-        </form>}
-        {data.healthTest.available && data.healthTest.connected && <div className="people-actions">{[false, true].map((forceRefresh) => <button key={String(forceRefresh)} className="button button-secondary" disabled={busy} onClick={() => void run(async () => {
-          setHealthResult(null);
-          const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-          const result = await request<HealthTestResult>('googleHealthTest', 'POST', {timeZone, forceRefresh});
-          if (mounted.current) setHealthResult(result);
-        })}>{forceRefresh ? 'Check token refresh' : 'Check test data'}</button>)}</div>}
-        {healthResult?.status === 'ok' && <div role="status"><p>Coverage for seven days, including today. No activity values are shown.</p>
-          {healthResult.refreshVerified !== undefined && <p>{healthResult.refreshVerified ? 'Token refresh succeeded.' : 'Token refresh could not be verified. Try again later.'}</p>}
-          {([['steps', 'Steps'], ['distanceKm', 'Distance'], ['calories', 'Calories'], ['activeMinutesByLevel', 'Activity levels']] as const).map(([key, label]) => {
-            const value = healthResult.coverage[key];
-            return <p key={key}>{label}: {value.available} days with data, {value.missing} missing, {value.unavailable} unavailable. Today: {value.today}.</p>;
-          })}</div>}
-        {healthResult?.status === 'reconnect' && <p role="status">Google Health access has expired or was revoked. Reconnect the test account.</p>}
-        {healthResult?.status === 'not_connected' && <p role="status">No Google Health test connection is saved. Connect it first.</p>}
-        {healthResult?.status === 'unavailable' && <p role="status">Google Health could not be checked right now. Try again later.</p>}
-        {data.healthTest.available && data.healthTest.connected && <button className="button button-secondary" disabled={busy} onClick={() => void run(async () => {
-          setComparison(null);
-          const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-          const result = await request<HealthComparison>('googleHealthComparison', 'POST', {timeZone});
-          if (mounted.current) setComparison(result);
-        })}>Compare completed days with Fit</button>}
-        {comparison?.status === 'ok' && <div role="status"><p>Health compared with Fit for completed days: positive means Health is higher. Percentages are shown without raw activity values.</p>
-          <p className="field-hint">Fit can report zero when data is missing. Distance is rounded in Fit; calories and activity sources can differ. Travel and time-zone changes may affect day boundaries.</p>
-          {comparison.days.map((day) => <div key={day.date}><p>{day.date}: Steps {differenceText(day.steps)}; distance {differenceText(day.distance)}; all-source calories {differenceText(day.calories)}.</p>
-            <p>Google-source calories {differenceText(day.googleCalories)}; wearable calories {differenceText(day.wearableCalories)}.</p></div>)}
-          <p className="field-hint">Each Health source group is reconciled separately and compared with the same Fit total. Matching percentages don’t prove matching records.</p>
-          <p className="field-hint">Activity levels are not compared with Fit Move Minutes because their meanings are not yet established.</p></div>}
-        {comparison && comparison.status !== 'ok' && <p role="status">The comparison could not run ({comparison.status.replaceAll('_', ' ')}). Check both account connections and try again.</p>}
-        {data.healthTest.available && data.healthTest.connected && <button className="button button-secondary" disabled={busy} onClick={() => void run(async () => {
-          setCalorieSources(null);
-          const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-          const result = await request<CalorieSources>('googleHealthCalorieSources', 'POST', {timeZone});
-          if (mounted.current) setCalorieSources(result);
-        })}>Compare Health calorie sources</button>}
-        {calorieSources?.status === 'ok' && <div role="status"><p>Health calorie source groups compared with Health’s all-sources total for completed days. A negative percentage means the filtered group is lower.</p>
-          <p className="field-hint">Google sources can include wearables, Health Connect and manual entries. Wearables excludes phone and manual data. Empty or unavailable results do not prove the cause of the Fit difference; source groups are reconciled separately and should not be added together.</p>
-          {calorieSources.days.map((day) => <p key={day.date}>{day.date}: Google sources {sourceDifferenceText(day.google)}; wearables {sourceDifferenceText(day.wearables)}.</p>)}</div>}
-        {calorieSources && calorieSources.status !== 'ok' && <p role="status">The source comparison could not run ({calorieSources.status.replaceAll('_', ' ')}). Check the test connection and try again.</p>}
-        {data.healthTest.available && data.healthTest.connected && <div>
-          <label>Completed day for hourly source check<input type="date" value={windowDate} onChange={(event) => setWindowDate(event.target.value)}/></label>
-          <button className="button button-secondary" disabled={busy || !windowDate} onClick={() => void run(async () => {
-            setCalorieWindows(null);
-            const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-            const result = await request<CalorieWindows>('googleHealthCalorieWindows', 'POST', {timeZone, date: windowDate});
-            if (mounted.current) setCalorieWindows(result);
-          })}>Check hourly calorie sources</button>
-        </div>}
-        {calorieWindows?.status === 'ok' && <div role="status"><p>{calorieWindows.date}: {calorieWindows.hours} hourly windows in your browser time zone.</p>
-          <p>{windowText('Google sources', calorieWindows.google)}</p><p>{windowText('Wearables', calorieWindows.wearables)}</p>
-          <p className="field-hint">Each window compares a filtered Health total with the all-sources total. “Similar” means within 0.1%. Missing or failed windows are not zero. This uses physical time and may not match a civil-day rollup during travel.</p></div>}
-        {calorieWindows?.status === 'not_connected' && <p role="status">No Google Health test connection is saved.</p>}
-        {data.healthTest.connected && <button className="button button-text" disabled={busy} onClick={() => {
-          if (confirm !== 'disconnect-health') {setConfirm('disconnect-health'); return;}
-          void run(async () => {await request('people', 'POST', {action: 'disconnectHealthTest'}); await load(); setConfirm(''); setHealthConsent(false); setHealthResult(null); setComparison(null); setCalorieSources(null); setCalorieWindows(null); setMessage('Google Health test connection removed.');});
-        }}>{confirm === 'disconnect-health' ? 'Confirm remove Google Health test' : 'Remove Google Health test connection'}</button>}
-      </section>}
       <section className="people-panel"><h2>People on your dashboard</h2><p>Add a roommate, partner, or family member. Each person connects their own account. Joining makes their activity widget available in Dashboard Studio.</p>
         <button className="button button-primary" disabled={busy} onClick={() => void run(async () => {
           if (invitation) await request('people', 'POST', {action: 'cancelInvitation', id: invitation.id});

@@ -96,6 +96,8 @@ export async function handleAccountSecurity(req: Request, res: Response): Promis
       return;
     }
     if (action === "disconnectGoogle") {
+      // Older test builds saved a separate Google Health connection.
+      await db.recursiveDelete(userRef.collection("activity").doc("googleHealth"));
       await removeConnection(userId, "google", "googleCalendar", "googleTasks", "googleActivity");
       await invalidateDashboardCache(userId);
       await revokeAccountSessions(userId);
