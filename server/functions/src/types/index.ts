@@ -127,6 +127,8 @@ export interface HourlyForecastItem {
 export interface WeatherSummary {
   temp: string;
   condition: string;
+  /** Missing on summaries saved before there was a backup: those came from OpenWeather. */
+  provider?: "openweather" | "met";
   highLowPeriod?: "rest_of_day";
   observedAt?: string;
   fetchedAt?: string;

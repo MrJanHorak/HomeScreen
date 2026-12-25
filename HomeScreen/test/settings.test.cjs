@@ -213,7 +213,13 @@ for (const width of [520, 720, 960, 1920]) {
     assert.equal(await preview.getAttribute('aria-label'), 'Backdrop preview: My photos');
     assert.match(await preview.locator('img').getAttribute('src'), /^data:image\/svg\+xml/);
     await page.getByRole('button', {name: 'Built-in photos', exact: true}).click();
-    assert.match(await preview.locator('img').getAttribute('src'), /wp8860764/);
+    assert.match(await preview.locator('img').getAttribute('src'), /jonatan-pie/);
+    await page.getByText('Veil Nebula. Credit: NASA, ESA, Hubble Heritage Team. CC BY 4.0', {exact: true}).waitFor();
+    assert.equal(await preview.getByText('Photo: Jonatan Pie on Unsplash').count(), 0, 'no unreadable credit in the thumbnail');
+    await page.getByRole('button', {name: 'Preview ambient mode', exact: true}).click();
+    await page.getByTestId('ambient-full-preview').getByText('Photo: Jonatan Pie on Unsplash', {exact: true}).waitFor();
+    if (process.env.SHOTS) await page.screenshot({path: `${process.env.SHOTS}/ambient-${width}.png`});
+    await page.getByRole('button', {name: 'Close ambient preview', exact: true}).click();
     await page.getByRole('button', {name: 'Off', exact: true}).click();
     assert.equal(await page.getByRole('button', {name: 'Plasma flow', exact: true}).isDisabled(), true);
     await preview.scrollIntoViewIfNeeded();

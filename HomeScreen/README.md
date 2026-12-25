@@ -269,12 +269,14 @@ The [companion roadmap](../server/pairing-web/COMPANION_ROADMAP.md) and [project
 
 ## Asset credits and license
 
-Weather data is provided by [OpenWeather](https://openweathermap.org/). Images in `assets/media`:
+Weather data is provided by [OpenWeather](https://openweathermap.org/), with an adapted backup forecast from [MET Norway](https://api.met.no/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Images in `assets/media`:
 
 | File | Used for | Source |
 | --- | --- | --- |
-| `wp8860764`, `wp8860783`, `wp8860799` | Default background and ambient photos | A wallpaper site; the original photographers and licences are **not recorded**. Replace before a public release. |
-| `jonatan-pie-h8nxGssjQXs-unsplash.jpg` | Not used yet | [Jonatan Pie](https://unsplash.com/@r3dmax) on [Unsplash](https://unsplash.com/photos/silhouette-of-off-road-car-h8nxGssjQXs) |
-| `heic1518a.jpg`, `heic1520a.jpg` | Not used yet | ESA/Hubble & NASA, from [esahubble.org](https://esahubble.org), credit required |
+| `jonatan-pie-h8nxGssjQXs-unsplash.jpg` | Default background and ambient photo | [Jonatan Pie](https://unsplash.com/@r3dmax) on [Unsplash](https://unsplash.com/photos/silhouette-of-off-road-car-h8nxGssjQXs), [Unsplash License](https://unsplash.com/license); cropped and resized to 4K |
+| `heic1520a.jpg` | Ambient photo | [Veil Nebula](https://esahubble.org/images/heic1520a/): NASA, ESA, Hubble Heritage Team, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `heic1518a.jpg` | Ambient photo | [Twin Jet Nebula](https://esahubble.org/images/heic1518a/): ESA/Hubble & NASA, Acknowledgement: Judy Schmidt, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+The credits are shown on the ambient photos and in Settings > Ambient; keep their wording. Texts live in `src/theme/builtInPhotos.ts`.
 
 Third-party assets retain their own terms. HomeScreen itself is proprietary, all rights reserved; see [LICENSE](../LICENSE). The project began from Expo's MIT-licensed template, whose notice is kept in [EXPO_TEMPLATE_LICENSE.txt](EXPO_TEMPLATE_LICENSE.txt).

@@ -28,7 +28,7 @@ export default function WeatherDetailView() {
           </View>
         </View>
       </ScrollView>
-      <WeatherCredit />
+      <WeatherCredit weather={weather} />
     </View>
   );
 }

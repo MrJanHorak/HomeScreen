@@ -182,7 +182,8 @@ the link or the account.
 ## TVs without an account
 
 A TV that has not been connected keeps its settings on the TV. It calls only `guestContent`, which
-needs no sign-in. The city is used for the lookup and is not stored; the shared weather cache keeps
-the result under a hash of the city name. Request counting stores a hash of the network address in
+needs no sign-in. The city is used for the lookup and is not linked to the TV; the shared weather cache
+keeps the result, with the city's name and coordinates, for a week under a hash of the search text. If
+OpenWeather fails, the city's coordinates (nothing else) are sent to MET Norway. Request counting stores a hash of the network address in
 `code_request_limits`. Only feeds from the built-in list are read, so the endpoint cannot be used to
 fetch other addresses.

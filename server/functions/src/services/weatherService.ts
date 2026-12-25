@@ -3,6 +3,8 @@ import * as crypto from "crypto";
 import {Timestamp} from "firebase-admin/firestore";
 import {db} from "../utils/db";
 import {logSafeError} from "../utils/safeLog";
+import {fetchMetNorway} from "./metNorway";
+import type {Place} from "./metNorway";
 
 function mapWeatherIcon(weatherMain: string, iconCode: string): string {
   const isNight = iconCode.endsWith("n");
@@ -20,6 +22,9 @@ function mapWeatherIcon(weatherMain: string, iconCode: string): string {
   if (main.includes("snow")) {
     return "snowflake";
   }
+  if (/fog|mist|haze|smoke/.test(main)) {
+    return "fog";
+  }
   return isNight ? "moon" : "sun";
 }
 
@@ -29,7 +34,7 @@ function getWindDirection(degrees: number): string {
   return directions[index] || "N";
 }
 
-interface OpenWeatherCurrent {
+export interface OpenWeatherCurrent {
   name?: string;
   dt?: number;
   timezone?: number;
@@ -40,69 +45,111 @@ interface OpenWeatherCurrent {
   wind?: {speed?: number; deg?: number};
 }
 
-interface OpenWeatherForecast {
+export interface OpenWeatherForecast {
   city?: {timezone?: number};
   list?: {dt: number; main?: {temp?: number}; weather?: {main: string; icon: string}[]; pop?: number}[];
 }
 
-/**
- * Fetch local weather and 5-day forecast from OpenWeatherMap
- */
-async function fetchWeatherUncached(
-  location?: UserLocation | string
-): Promise<WeatherSummary> {
-  const apiKey = process.env.OPENWEATHER_API_KEY;
+type Provider = NonNullable<WeatherSummary["provider"]>;
 
-  // Do not present sample conditions as live weather.
-  if (!apiKey) {
+/** Current conditions and the forecast age separately, so a forecast is not paid for every time. */
+interface StoredWeather {
+  provider: Provider;
+  current: OpenWeatherCurrent;
+  currentAtMs: number;
+  currentUntilMs: number;
+  forecast: OpenWeatherForecast | null;
+  forecastUntilMs: number;
+}
+
+const MINUTE = 60 * 1000;
+const CURRENT_MS = 30 * MINUTE;
+const FORECAST_MS = 60 * MINUTE;
+const FORECAST_RETRY_MS = 10 * MINUTE;
+/** When both providers fail, conditions this recent are still worth showing with their time. */
+const STALE_MS = 3 * 60 * MINUTE;
+
+function openWeatherQuery(location?: UserLocation | string): string {
+  if (typeof location === "string" && location.trim()) return `q=${encodeURIComponent(location.trim())}`;
+  if (location && typeof location === "object") {
+    if (location.lat !== undefined && location.lon !== undefined) return `lat=${location.lat}&lon=${location.lon}`;
+    if (location.city) return `q=${encodeURIComponent(location.city)}`;
+  }
+  return "q=New+York";
+}
+
+/** Each call counts toward the plan, so ask only for the part that has expired. */
+async function askOpenWeather<T>(part: "weather" | "forecast", location?: UserLocation | string): Promise<T | null> {
+  const apiKey = process.env.OPENWEATHER_API_KEY;
+  if (!apiKey) return null;
+  try {
+    const response = await fetch(`https://api.openweathermap.org/data/2.5/${part}?${openWeatherQuery(location)}&appid=${apiKey}&units=imperial`,
+      {signal: AbortSignal.timeout(10_000)});
+    if (!response.ok) throw Object.assign(new Error("OpenWeather request failed"), {status: response.status});
+    return await response.json() as T;
+  } catch (error) {
+    logSafeError(`Error fetching OpenWeather ${part}`, error);
+    return null;
+  }
+}
+
+/** Keep only what the summary uses; the full answers are several times larger. */
+function trimCurrent(data: OpenWeatherCurrent): OpenWeatherCurrent {
+  const {name, dt, timezone, coord, sys, main, weather, wind} = data;
+  return JSON.parse(JSON.stringify({name, dt, timezone, coord, sys: sys && {country: sys.country}, main: main &&
+    {temp: main.temp, feels_like: main.feels_like, humidity: main.humidity, pressure: main.pressure},
+  weather: weather?.slice(0, 1).map(({main, icon}) => ({main, icon})), wind: wind && {speed: wind.speed, deg: wind.deg}}));
+}
+
+function trimForecast(data: OpenWeatherForecast): OpenWeatherForecast {
+  return JSON.parse(JSON.stringify({city: data.city && {timezone: data.city.timezone},
+    list: Array.isArray(data.list) ? data.list.map(({dt, main, weather, pop}) => ({dt, main: {temp: main?.temp},
+      weather: weather?.slice(0, 1).map(({main, icon}) => ({main, icon})), pop})) : []}));
+}
+
+/** The backup needs coordinates. They are known once the main provider has found the city. */
+function knownPlace(saved: StoredWeather | null, location?: UserLocation | string): Place | null {
+  if (saved?.current.coord) {
+    return {...saved.current.coord, name: saved.current.name, country: saved.current.sys?.country, timezone: saved.current.timezone};
+  }
+  if (typeof location === "object" && typeof location.lat === "number" && typeof location.lon === "number") {
+    return {lat: location.lat, lon: location.lon, name: location.city};
+  }
+  return null;
+}
+
+async function refreshWeather(saved: StoredWeather | null, now: number, location?: UserLocation | string): Promise<StoredWeather | null> {
+  const main = saved?.provider === "openweather" ? saved : null;
+  const [current, forecast] = await Promise.all([
+    main && now < main.currentUntilMs ? undefined : askOpenWeather<OpenWeatherCurrent>("weather", location),
+    main && now < main.forecastUntilMs ? undefined : askOpenWeather<OpenWeatherForecast>("forecast", location),
+  ]);
+  if (current === undefined || Number.isFinite(current?.main?.temp)) {
     return {
-      temp: "--",
-      condition: "Unavailable",
+      provider: "openweather",
+      ...(current ? {current: trimCurrent(current), currentAtMs: now, currentUntilMs: now + CURRENT_MS} :
+        {current: main!.current, currentAtMs: main!.currentAtMs, currentUntilMs: main!.currentUntilMs}),
+      // A forecast outage must not discard current conditions or a forecast that still reaches ahead.
+      ...(forecast ? {forecast: trimForecast(forecast), forecastUntilMs: now + FORECAST_MS} :
+        {forecast: main?.forecast || null,
+          forecastUntilMs: forecast === undefined ? main!.forecastUntilMs : now + FORECAST_RETRY_MS}),
     };
   }
-
-  let queryParam = "q=New+York";
-  if (typeof location === "string" && location.trim().length > 0) {
-    queryParam = `q=${encodeURIComponent(location.trim())}`;
-  } else if (location && typeof location === "object") {
-    if (location.lat !== undefined && location.lon !== undefined) {
-      queryParam = `lat=${location.lat}&lon=${location.lon}`;
-    } else if (location.city) {
-      queryParam = `q=${encodeURIComponent(location.city)}`;
-    }
-  }
-
-  const units = "imperial"; // Default Fahrenheit, matches client mock
-
+  const place = knownPlace(saved, location);
+  if (!place) return null;
   try {
-    const [currentResult, forecastResult] = await Promise.allSettled([
-      fetch(`https://api.openweathermap.org/data/2.5/weather?${queryParam}&appid=${apiKey}&units=${units}`,
-        {signal: AbortSignal.timeout(10_000)}),
-      fetch(`https://api.openweathermap.org/data/2.5/forecast?${queryParam}&appid=${apiKey}&units=${units}`,
-        {signal: AbortSignal.timeout(10_000)}),
-    ]);
-
-    if (currentResult.status === "rejected") throw currentResult.reason;
-    const currentRes = currentResult.value;
-    if (!currentRes.ok) {
-      throw new Error(`OpenWeather API error: ${currentRes.status} ${currentRes.statusText}`);
-    }
-
-    const currentData = await currentRes.json();
-    // Forecast outages must not discard successful current conditions.
-    let forecastData = null;
-    if (forecastResult.status === "fulfilled" && forecastResult.value.ok) {
-      try {
-        forecastData = await forecastResult.value.json();
-      } catch {
-        // Current conditions are still useful.
-      }
-    }
-    return buildWeatherSummary(currentData, forecastData);
+    const backup = await fetchMetNorway(place, now);
+    return {provider: "met", current: backup.current, currentAtMs: now, currentUntilMs: backup.untilMs,
+      forecast: backup.forecast, forecastUntilMs: backup.untilMs};
   } catch (error) {
-    logSafeError("Error fetching OpenWeather data", error);
-    return {temp: "--", condition: "Unknown"};
+    logSafeError("Error fetching MET Norway weather", error);
+    return null;
   }
+}
+
+function summarize(saved: StoredWeather, now: number): WeatherSummary {
+  return {...buildWeatherSummary(saved.current, saved.forecast, now),
+    fetchedAt: new Date(saved.currentAtMs).toISOString(), provider: saved.provider};
 }
 
 /** The free forecast contains future three-hour samples, not full-day extrema. */
@@ -113,7 +160,6 @@ export function buildWeatherSummary(
   const weatherMain = currentData.weather?.[0]?.main || "Clear";
   const iconCode = currentData.weather?.[0]?.icon || "01d";
   const temp = Math.round(currentData.main!.temp!);
-  const feelsLike = Math.round(currentData.main?.feels_like ?? temp);
   const humidity = currentData.main?.humidity ?? 50;
   const windSpeed = Math.round(currentData.wind?.speed ?? 0);
   const windDirection = getWindDirection(currentData.wind?.deg ?? 0);
@@ -143,7 +189,7 @@ export function buildWeatherSummary(
           time: localDate.toLocaleTimeString("en-US", { hour: "numeric", timeZone: "UTC" }),
           temp: Math.round(itemTemp ?? temp),
           icon: mapWeatherIcon(itemCondition, itemIcon),
-          pop: `${Math.round((item.pop ?? 0) * 100)}%`,
+          pop: item.pop === undefined ? "" : `${Math.round(item.pop * 100)}%`,
         });
       }
 
@@ -196,7 +242,7 @@ export function buildWeatherSummary(
     temp: `${temp}°`,
     condition: weatherMain,
     temperature: temp,
-    feelsLike,
+    ...(typeof currentData.main?.feels_like === "number" && {feelsLike: Math.round(currentData.main.feels_like)}),
     conditionIcon: mapWeatherIcon(weatherMain, iconCode),
     humidity,
     windSpeed,
@@ -213,7 +259,7 @@ export function weatherCacheKey(location?: UserLocation | string): string {
   const query = typeof location === "object" && location.lat !== undefined && location.lon !== undefined ?
     `coordinates:${location.lat},${location.lon}` :
     (typeof location === "string" ? location : location?.city) || "New York";
-  return crypto.createHash("sha256").update(`v2:imperial:${query.trim().toLowerCase().replace(/\s*,\s*/g, ",").replace(/\s+/g, " ")}`).digest("hex");
+  return crypto.createHash("sha256").update(`v3:imperial:${query.trim().toLowerCase().replace(/\s*,\s*/g, ",").replace(/\s+/g, " ")}`).digest("hex");
 }
 
 const pending = new Map<string, Promise<WeatherSummary>>();
@@ -239,23 +285,28 @@ export async function fetchLocalWeather(location?: UserLocation | string, mayLoo
 
 async function fetchCachedWeather(key: string, location?: UserLocation | string, mayLookUp?: () => Promise<boolean>): Promise<WeatherSummary> {
   const ref = db.collection("weather_cache").doc(key);
+  const now = Date.now();
+  let saved: StoredWeather | null = null;
   try {
-    const snapshot = await ref.get();
-    const cached = snapshot.data();
-    if (typeof cached?.cachedAtMs === "number" && Date.now() >= cached.cachedAtMs &&
-      Date.now() - cached.cachedAtMs < 10 * 60 * 1000) return cached.weather as WeatherSummary;
+    const data = (await ref.get()).data() as StoredWeather | undefined;
+    if (data?.current && now >= data.currentAtMs) saved = data;
   } catch {
     // Weather still works if the shared cache is unavailable.
   }
-  if (mayLookUp && !await mayLookUp()) return {temp: "--", condition: "Unavailable"};
-  const weather = await fetchWeatherUncached(location);
-  if (weather.condition !== "Unavailable" && weather.condition !== "Unknown") {
-    try {
-      await ref.set({weather, cachedAtMs: Date.now(),
-        deleteAt: Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000)});
-    } catch {
-      // A cache failure must not hide a successful weather lookup.
-    }
+  if (saved && now < saved.currentUntilMs && now < saved.forecastUntilMs) return summarize(saved, now);
+  const recent = saved && now - saved.currentAtMs < STALE_MS ? saved : null;
+  if (mayLookUp && !await mayLookUp()) return recent ? summarize(recent, now) : {temp: "--", condition: "Unavailable"};
+
+  const fresh = await refreshWeather(saved, now, location);
+  if (!fresh) {
+    // Do not present sample conditions as live weather.
+    return recent ? summarize(recent, now) : {temp: "--", condition: process.env.OPENWEATHER_API_KEY ? "Unknown" : "Unavailable"};
   }
-  return weather;
+  try {
+    // Kept for a week so the backup still knows where the city is after a long outage.
+    await ref.set({...fresh, deleteAt: Timestamp.fromMillis(now + 7 * 24 * 60 * MINUTE)});
+  } catch {
+    // A cache failure must not hide a successful weather lookup.
+  }
+  return summarize(fresh, now);
 }
