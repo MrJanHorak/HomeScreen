@@ -7,7 +7,8 @@ const calendar = require('../lib/services/googleCalendar');
 const tasks = require('../lib/services/googleTasks');
 const weather = require('../lib/services/weatherService');
 const meals = require('../lib/services/mealSheet');
-const {pairingScopes, handleBeginGoogleActivity} = require('../lib/googlePairing');
+const {handleBeginGoogleActivity} = require('../lib/googlePairing');
+const {availableGoogleServices, validGoogleService} = require('../lib/utils/googleServices');
 const {handlePeople, handlePeopleActivity} = require('../lib/people');
 const {handleBeginGoogleHealth} = require('../lib/googleHealthOAuth');
 const {fetchUserDashboard} = require('../lib/services/dashboardSummary');
@@ -16,14 +17,16 @@ const request = (method, body = {}, query = {}) => ({method, body, query, header
 
 test.beforeEach(() => {delete process.env.ACTIVITY_ENABLED; process.env.GOOGLE_HEALTH_OAUTH_ENABLED = 'true';});
 
-test('pairing asks only for calendar and tasks unless Activity is switched on', () => {
-  assert.deepEqual(pairingScopes(), ['openid', 'email', 'https://www.googleapis.com/auth/calendar.readonly', 'https://www.googleapis.com/auth/tasks']);
-  for (const value of ['false', '1', 'TRUE', '']) {process.env.ACTIVITY_ENABLED = value; assert.equal(pairingScopes().some((scope) => scope.includes('fitness')), false, value);}
+test('Google activity permission cannot be requested unless Activity is switched on', () => {
+  for (const value of [undefined, 'false', '1', 'TRUE', '']) {
+    if (value !== undefined) process.env.ACTIVITY_ENABLED = value;
+    assert.deepEqual(availableGoogleServices(), ['calendar', 'tasks']); assert.equal(validGoogleService('activity'), false);
+  }
   process.env.ACTIVITY_ENABLED = 'true';
-  assert.equal(pairingScopes().filter((scope) => scope.includes('fitness')).length, 2);
+  assert.equal(validGoogleService('activity'), true);
 });
 test('the dashboard never contacts Google Fit and keeps the response shape older TVs expect', async (t) => {
-  t.mock.method(database, 'getStoredUserTokens', async () => ({google: {refreshToken: 'x'}, stepGoal: 8000}));
+  t.mock.method(database, 'getStoredUserTokens', async () => ({google: {calendar: {refreshToken: 'x'}}, stepGoal: 8000}));
   t.mock.method(calendar, 'fetchCalendarEvents', async () => ({today: [], upcoming: []}));
   t.mock.method(tasks, 'fetchActiveTasks', async () => []);
   t.mock.method(weather, 'fetchLocalWeather', async () => ({temp: '70°', condition: 'Clear'}));

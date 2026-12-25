@@ -14,7 +14,7 @@ import { getLocationWeatherHandler } from "./getLocationWeather";
 import { authDeviceHandler } from "./authDevice";
 import { executeActionHandler } from "./executeAction";
 import { syncUserDataHandler } from "./syncUserData";
-import {beginGoogleLinkHandler, beginGooglePhotosHandler,
+import {googleServicesHandler, beginGoogleLinkHandler, beginGooglePhotosHandler,
   beginGoogleMealsHandler, googleOAuthCallbackHandler, beginGoogleActivityHandler} from "./googlePairing";
 import {googlePhotosPickerHandler} from "./googlePhotosPicker";
 import {userAppearanceHandler} from "./userAppearance";
@@ -65,6 +65,7 @@ export const authDevice = authDeviceHandler;
 export const executeAction = executeActionHandler;
 export const syncUserData = syncUserDataHandler;
 export const beginGoogleLink = beginGoogleLinkHandler;
+export const googleServices = googleServicesHandler;
 export const beginGooglePhotos = beginGooglePhotosHandler;
 export const beginGoogleMeals = beginGoogleMealsHandler;
 export const googlePhotosPicker = googlePhotosPickerHandler;

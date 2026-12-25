@@ -4,6 +4,8 @@ import { getAuth } from "firebase-admin/auth";
 import * as crypto from "crypto";
 import {CalendarLink, StoredUserTokens, DashboardSummaryResponse, DevicePairingCode, GoogleTokens } from "../types";
 import { decryptToken, encryptToken } from "./crypto";
+import {availableGoogleServices, googleServiceField, storedGoogleService} from "./googleServices";
+import type {GoogleService} from "./googleServices";
 
 if (getApps().length === 0) {
   initializeApp();
@@ -66,16 +68,46 @@ export async function getStoredPhotosTokens(userId: string): Promise<GoogleToken
   };
 }
 
+const encryptCredentials = (tokens: GoogleTokens) => ({
+  accessToken: tokens.accessToken ? encryptToken(tokens.accessToken) : null,
+  refreshToken: tokens.refreshToken ? encryptToken(tokens.refreshToken) : null,
+  expiryDate: tokens.expiryDate ?? null,
+  scope: tokens.scope ?? null,
+});
+
+/** Save one service's permission. The next TV refresh reads it instead of the cached dashboard. */
+export async function saveGoogleService(
+  userId: string, service: GoogleService, tokens: GoogleTokens, authorizationVersion: number, authTimeSeconds: number
+): Promise<void> {
+  const ref = db.collection("users").doc(userId);
+  await db.runTransaction(async (transaction) => {
+    await assertAuthorizationVersion(transaction, userId, authorizationVersion, authTimeSeconds ?? 0);
+    transaction.set(ref, {[googleServiceField(service)]: encryptCredentials(tokens), updatedAt: FieldValue.serverTimestamp()}, {merge: true});
+    transaction.delete(ref.collection("cache").doc("dashboard"));
+  });
+}
+
+/** Forget one service. Credentials it shared with others from an older pairing move to those others first. */
+export async function removeGoogleService(userId: string, service: GoogleService): Promise<void> {
+  const ref = db.collection("users").doc(userId);
+  await runUserTransaction(userId, async (transaction) => {
+    const user = (await transaction.get(ref)).data();
+    if (!user) return;
+    const kept = user.google ? (["calendar", "tasks", "activity"] as const).filter((other) => other !== service)
+      .flatMap((other) => {
+        const credentials = storedGoogleService(user, other);
+        return credentials ? [[googleServiceField(other), credentials]] : [];
+      }) : [];
+    transaction.update(ref, {...Object.fromEntries(kept), google: FieldValue.delete(), [googleServiceField(service)]: FieldValue.delete()});
+    transaction.delete(ref.collection("cache").doc("dashboard"));
+  });
+}
+
 export async function savePhotosTokens(userId: string, tokens: GoogleTokens, authorizationVersion: number, authTimeSeconds: number): Promise<void> {
   await db.runTransaction(async (transaction) => {
     await assertAuthorizationVersion(transaction, userId, authorizationVersion, authTimeSeconds ?? 0);
     transaction.set(db.collection("users").doc(userId), {
-      googlePhotos: {
-        accessToken: tokens.accessToken ? encryptToken(tokens.accessToken) : null,
-        refreshToken: tokens.refreshToken ? encryptToken(tokens.refreshToken) : null,
-        expiryDate: tokens.expiryDate ?? null,
-        scope: tokens.scope ?? null,
-      },
+      googlePhotos: encryptCredentials(tokens),
       updatedAt: FieldValue.serverTimestamp(),
     }, {merge: true});
   });
@@ -108,17 +140,19 @@ export async function getStoredUserTokens(userId: string): Promise<StoredUserTok
   }
 
   const data = userDoc.data() || {};
-  const google = data.google || {};
+  const google = Object.fromEntries(availableGoogleServices().flatMap((service) => {
+    const stored = storedGoogleService(data, service);
+    return stored?.refreshToken ? [[service, {
+      accessToken: stored.accessToken ? decryptToken(stored.accessToken) : undefined,
+      refreshToken: decryptToken(stored.refreshToken),
+      expiryDate: stored.expiryDate,
+      scope: stored.scope,
+    }]] : [];
+  }));
   const mealSheet = data.mealSheet;
 
   return {
-    google: {
-      accessToken: google.accessToken ? decryptToken(google.accessToken) : undefined,
-      refreshToken: google.refreshToken ? decryptToken(google.refreshToken) : undefined,
-      idToken: google.idToken,
-      expiryDate: google.expiryDate,
-      scope: google.scope,
-    },
+    google,
     mealSheet: mealSheet ? {
       accessToken: mealSheet.accessToken ? decryptToken(mealSheet.accessToken) : undefined,
       refreshToken: mealSheet.refreshToken ? decryptToken(mealSheet.refreshToken) : undefined,
@@ -142,12 +176,7 @@ export async function saveMealSheetTokens(userId: string, tokens: GoogleTokens, 
   await db.runTransaction(async (transaction) => {
     await assertAuthorizationVersion(transaction, userId, authorizationVersion, authTimeSeconds ?? 0);
     transaction.set(db.collection("users").doc(userId), {
-      mealSheet: {
-        accessToken: tokens.accessToken ? encryptToken(tokens.accessToken) : null,
-        refreshToken: tokens.refreshToken ? encryptToken(tokens.refreshToken) : null,
-        expiryDate: tokens.expiryDate ?? null,
-        scope: tokens.scope ?? null,
-      },
+      mealSheet: encryptCredentials(tokens),
       updatedAt: FieldValue.serverTimestamp(),
     }, {merge: true});
   });
@@ -172,9 +201,7 @@ export async function clearMealSheetConnection(userId: string): Promise<void> {
   });
 }
 
-/**
- * Persist or update user OAuth tokens and preferences with encryption
- */
+/** Save weather, goal and location preferences. */
 export async function saveUserTokens(
   userId: string,
   tokens: Partial<StoredUserTokens>
@@ -182,14 +209,6 @@ export async function saveUserTokens(
   const updateData: Record<string, unknown> = {
     updatedAt: FieldValue.serverTimestamp(),
   };
-
-  if (tokens.google) {
-    updateData.google = {
-      ...tokens.google,
-      ...(tokens.google.accessToken ? { accessToken: encryptToken(tokens.google.accessToken) } : {}),
-      ...(tokens.google.refreshToken ? { refreshToken: encryptToken(tokens.google.refreshToken) } : {}),
-    };
-  }
 
   if (tokens.location !== undefined) {
     updateData.location = tokens.location;
@@ -319,12 +338,11 @@ export async function consumeDeviceToken(code: string, pollSecretHash: string): 
   });
 }
 
-/** Link a Google account and release the TV token only while its code is pending. */
-export async function authorizeDeviceWithGoogleTokens(
+/** Link a TV to the account and release its token only while its code is pending. */
+export async function authorizeDevice(
   code: string,
   userId: string,
   customToken: string,
-  googleTokens: StoredUserTokens["google"],
   deviceId: string,
   authorizationVersion: number,
   authTimeSeconds: number
@@ -339,12 +357,6 @@ export async function authorizeDeviceWithGoogleTokens(
     if (record.status !== "pending" || Date.now() > record.expiresAt) return false;
 
     transaction.set(userRef, {
-      google: {
-        accessToken: encryptToken(googleTokens.accessToken || ""),
-        refreshToken: encryptToken(googleTokens.refreshToken || ""),
-        expiryDate: googleTokens.expiryDate,
-        scope: googleTokens.scope,
-      },
       updatedAt: FieldValue.serverTimestamp(),
     }, {merge: true});
     transaction.update(codeRef, {

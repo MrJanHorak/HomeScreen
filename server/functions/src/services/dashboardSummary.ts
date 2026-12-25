@@ -28,14 +28,14 @@ function unavailableHealth(tokens: StoredUserTokens): HealthSummary {
 }
 
 async function fetchAllCalendars(userId: string, tokens: StoredUserTokens, timeZone: string): Promise<CalendarFeed> {
-  if (!tokens.calendarLinks?.length) return fetchCalendarEvents(tokens.google);
+  if (!tokens.calendarLinks?.length) return fetchCalendarEvents(tokens.google.calendar);
   const zone = validTimeZone(timeZone) ? timeZone : "UTC";
   const linked = await fetchLinkedCalendars(userId, tokens.calendarLinks, zone).catch((error) => {
     // A broken link must not hold back fresh Google events. The companion site shows which link failed.
-    if (tokens.google?.accessToken || tokens.google?.refreshToken) return [];
+    if (tokens.google.calendar) return [];
     throw error;
   });
-  return fetchCalendarEvents(tokens.google, linked, zone);
+  return fetchCalendarEvents(tokens.google.calendar, linked, zone);
 }
 
 /** Fetch each data source independently so one failure leaves other cards usable. */
@@ -43,8 +43,8 @@ export async function fetchUserDashboard(userId: string, timeZone = "UTC", previ
   const tokens = await getStoredUserTokens(userId);
   const [calendar, tasks, health, weather, meals] = await Promise.allSettled([
     fetchAllCalendars(userId, tokens, timeZone),
-    fetchActiveTasks(tokens.google),
-    activityEnabled() ? fetchHealthData(tokens.google, {
+    fetchActiveTasks(tokens.google.tasks),
+    activityEnabled() ? fetchHealthData(tokens.google.activity || {}, {
       stepGoal: tokens.stepGoal,
       distanceGoal: tokens.distanceGoal,
     }, timeZone) : unavailableHealth(tokens),
@@ -54,13 +54,12 @@ export async function fetchUserDashboard(userId: string, timeZone = "UTC", previ
   ]);
 
   const updatedAt = new Date().toISOString();
-  const connected = !!(tokens.google?.accessToken || tokens.google?.refreshToken);
-  const hasCalendar = connected || !!tokens.calendarLinks?.length;
+  const hasCalendar = !!tokens.google.calendar || !!tokens.calendarLinks?.length;
   return mergeDashboardSources(previous, boundSummary({
     sources: {
       calendar: !hasCalendar ? {status: "not_connected"} : calendar.status === "fulfilled" ?
         {status: "ok", updatedAt} : {status: "unavailable"},
-      tasks: !connected ? {status: "not_connected"} : tasks.status === "fulfilled" ?
+      tasks: !tokens.google.tasks ? {status: "not_connected"} : tasks.status === "fulfilled" ?
         {status: "ok", updatedAt} : {status: "unavailable"},
     },
     schedule: calendar.status === "fulfilled" ? calendar.value.today : [],
