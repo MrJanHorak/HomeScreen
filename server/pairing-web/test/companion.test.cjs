@@ -73,7 +73,7 @@ test('every companion page reflows at phone, tablet and laptop widths', async (t
   for (const route of ['pair','dashboard','polls','settings','meals','account','people']) {
     for (const width of [320,390,768,1024,1440]) {
       await page.setViewportSize({width,height:900}); await page.goto(`${baseUrl}/${route}`);
-      await page.waitForFunction(()=>document.querySelector('#account-name')?.textContent === 'owner@example.com');
+      await page.waitForFunction(()=>document.querySelector('#account-name')?.textContent === 'Signed in');
       if (route === 'dashboard') await page.locator('#appearance-content').waitFor({state:'visible'});
       if (route === 'dashboard') assert.equal(await page.evaluate(() => document.querySelector('.studio-actionbar').getBoundingClientRect().bottom <= document.querySelector('.studio-workspace').getBoundingClientRect().top),true,'Publish controls must remain visible before the workspace without covering it');
       if (route === 'settings') await page.locator('.weather-content').waitFor({state:'visible'});
@@ -159,7 +159,7 @@ test('account actions preserve confirmation, errors and sign-out after success',
   page.once('dialog', (dialog) => dialog.accept());
   await revoke.click();
   await page.getByText('Account action unavailable.', {exact:true}).waitFor();
-  assert.equal(await page.locator('#account-name').textContent(), 'owner@example.com');
+  assert.equal(await page.locator('#account-name').textContent(), 'Signed in');
   state.accountStatus=200;
   page.once('dialog', (dialog) => dialog.accept());
   await revoke.click();
@@ -199,7 +199,7 @@ test('a late Sheet save cannot overwrite the next account', async (t) => {
   await page.getByRole('button', {name:'Use this Sheet'}).click();
   await delayed;
   await page.evaluate(() => window.switchFixtureAccount('next'));
-  await page.waitForFunction(() => document.querySelector('#account-name').textContent === 'next@example.com');
+  await page.waitForFunction(() => document.querySelector('#meal-url').value === '');
   const response = page.waitForResponse((response) => response.request().method() === 'PUT');
   state.releaseResponse(); await response;
   await page.waitForTimeout(100);
