@@ -1,10 +1,3 @@
-export const mockUser = {
-  id: 'user-001',
-  name: 'Jan',
-  firstName: 'Jan',
-  avatar: null,
-};
-
 export const mockDateTime = {
   dayOfWeek: 'Wednesday',
   month: 'September',
@@ -459,35 +452,10 @@ export const mockNavigation = [
 ];
 
 // --------------------------------------------------
-// PROFILE OPTIONS
-// --------------------------------------------------
-
-export const mockProfiles = [
-  {
-    id: 'profile-jan',
-    name: 'Jan',
-    avatar: null,
-  },
-
-  {
-    id: 'profile-family',
-    name: 'Family',
-    avatar: null,
-  },
-
-  {
-    id: 'profile-guest',
-    name: 'Guest',
-    avatar: null,
-  },
-];
-
-// --------------------------------------------------
 // HOME SCREEN DATA
 // --------------------------------------------------
 
 export const mockHomeData = {
-  user: mockUser,
   dateTime: mockDateTime,
   weather: mockWeather,
   calendar: mockCalendarEvents,

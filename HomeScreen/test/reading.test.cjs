@@ -9,7 +9,7 @@ for (const width of [960, 1920]) {
     const page = await browser.newPage({viewport: {width, height: 1080}}); t.after(() => page.close());
     const errors = []; page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('http://127.0.0.1:5175/settings.html');
-    await page.getByRole('button', {name: 'Free layout', exact: true}).waitFor();
+    await page.locator('[data-appearance]').waitFor({state: 'attached'});
     const state = () => page.locator('[data-appearance]').textContent().then(JSON.parse);
     const initial = await state();
     await page.getByRole('button', {name: 'Fonts & reading tab'}).click();
@@ -30,14 +30,22 @@ for (const width of [960, 1920]) {
     await page.getByRole('button', {name: 'System font', exact: true}).focus(); await page.keyboard.press('Enter');
     assert.equal((await state()).reading.font, 'system');
     assert.equal((await state()).reading.colors, 'warm');
+    await page.getByRole('button', {name: 'Lora', exact: true}).focus(); await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.fonts.check('24px LoraBold'));
+    assert.equal((await state()).look.font, 'lora'); assert.equal((await state()).reading.font, 'system');
+    assert.match(await sample.evaluate((node) => getComputedStyle(node).fontFamily), /Lora/);
+    await preset.focus(); await page.keyboard.press('Enter');
+    assert.match(await sample.evaluate((node) => getComputedStyle(node).fontFamily), /OpenDyslexic/);
     await page.getByRole('button', {name: 'Reset reading settings', exact: true}).click();
+    assert.equal((await state()).look.font, 'system');
     assert.equal((await state()).reading.colors, 'theme');
     assert.deepEqual(errors, []);
   });
-  test(`OpenDyslexic keeps all widget footprints inside their bounds at ${width}`, async (t) => {
+  for (const [font, query] of [['OpenDyslexic', 'reading'], ['Nunito', 'font=nunito'], ['Lora', 'font=lora'], ['Space Grotesk', 'font=grotesk'], ['Fredoka', 'font=fredoka']])
+  test(`${font} keeps all widget footprints inside their bounds at ${width}`, async (t) => {
     const page = await browser.newPage({viewport: {width, height: 1080}}); t.after(() => page.close());
     const errors = []; page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(`http://127.0.0.1:5174/?reading&polls&mode=${width === 960 ? 'compact' : 'full'}&layout=rows`);
+    await page.goto(`http://127.0.0.1:5174/?${query}&polls&mode=${width === 960 ? 'compact' : 'full'}&layout=rows`);
     await page.locator('[data-measured] [data-testid="adaptive-meal"]').waitFor();
     await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(800);
     const report = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="adaptive-"]')].map((card) => {

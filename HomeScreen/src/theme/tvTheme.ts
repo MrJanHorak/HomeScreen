@@ -1,5 +1,7 @@
 import {DEFAULT_READING, readingColors, readingInk} from '../../../server/functions/src/utils/reading';
 import type {ReadingPreference} from '../../../server/functions/src/utils/reading';
+import {cardLookColors, DEFAULT_LOOK, mixColors, surfaceColors, withAlpha} from '../../../server/functions/src/utils/look';
+import type {Look} from '../../../server/functions/src/utils/look';
 
 export const colors = {
   // Backgrounds
@@ -74,6 +76,9 @@ export const tvAnimation = {
 
 export const TVTheme = {
   reading: DEFAULT_READING,
+  look: DEFAULT_LOOK,
+  /** Second color of a blended solid background. */
+  backgroundBlend: null as string | null,
   fontsReady: false,
   fontError: false,
   colors,
@@ -177,6 +182,11 @@ function luminance(hex: string): number {
   return red * 0.2126 + green * 0.7152 + blue * 0.0722;
 }
 
+/** Translucent highlight in the current accent color, for focused and selected surfaces. */
+export function accentTint(theme: TVThemeType, alpha: number): string {
+  return `rgba(${rgb(theme.colors.focusRing).join(', ')}, ${alpha})`;
+}
+
 export function displayAccentColor(hex: string): string {
   let result = hex;
   const backdrop = luminance('#0F172A');
@@ -204,6 +214,7 @@ export function themeForPalette(
   backgroundColor = '#0F172A',
   backgroundMode: 'photo' | 'solid' | 'google-photo' = 'photo',
   reading: ReadingPreference = DEFAULT_READING,
+  look: Look = DEFAULT_LOOK,
 ): TVThemeType {
   const paletteColors = palette === 'custom' ? {} : PALETTES[palette].colors;
   const result: TVThemeType['colors'] = { ...colors, ...paletteColors };
@@ -215,9 +226,18 @@ export function themeForPalette(
     result.focusRing = accent;
     result.accent = accent;
     result.focusGlow = `rgba(${red}, ${green}, ${blue}, 0.45)`;
+    if (look.surface) {
+      result.background = displayBackgroundColor(backgroundColor);
+      Object.assign(result, surfaceColors(look.surface, result.background));
+    }
   }
   if (backgroundMode === 'solid') {
     result.background = displayBackgroundColor(backgroundColor);
+  }
+  if (cardLookColors(look.card, result.surface, result.focusRing)?.flat && palette !== 'contrast') {
+    // Text sits almost directly on the photo, so dim it further and lift the quieter text.
+    result.backgroundOverlay = withAlpha(result.background, 0.78);
+    result.textSecondary = mixColors(result.textSecondary, '#FFFFFF', 0.5);
   }
   const scheme = readingColors(reading);
   if (scheme) Object.assign(result, {
@@ -233,5 +253,6 @@ export function themeForPalette(
   result.textPrimary = ink;
   result.textFocused = ink;
   if (reading.textColor) result.textSecondary = ink;
-  return { ...TVTheme, reading, colors: result };
+  const backgroundBlend = backgroundMode === 'solid' && look.blend && !scheme ? displayBackgroundColor(look.blend) : null;
+  return { ...TVTheme, reading, look, backgroundBlend, colors: result };
 }

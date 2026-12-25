@@ -49,6 +49,33 @@ photo pan/zoom, and plasma movement. Photos and information still rotate; the
 ambient information block changes corner every 90 seconds to avoid keeping it in
 one position. Ambient animation loops and timers stop when backgrounded.
 
+## Ready-made layouts
+
+Settings → **Layout** offers three row layouts and six grid layouts: Calendar wall,
+Photo first, Movie night, Kitchen, Side panel and Morning paper. A layout moves cards
+and hides the ones it leaves out. Colors, fonts, photos and card styles stay the same.
+**My arrangement** returns to your own card places; it is kept until the app restarts.
+For longer, save the design on the companion site first.
+
+## Themes, fonts and card looks
+
+Settings → **Themes** sets the colors, font, card look and background in one step
+without touching the layout. **Colors** changes the card look and corners on their own,
+and **Fonts & reading** has the fonts. The TV loads only the font in use. See the
+[appearance contract](../server/pairing-web/DASHBOARD_LAYOUT.md) before adding a theme.
+
+## Time, units and leaving the app
+
+Settings → Device → **Time and units** offers Automatic, 12-hour or 24-hour, and
+Automatic, °F/miles or °C/kilometers. Automatic follows the device region; the
+United Kingdom gets °C with miles. The choice is saved on this TV. Feeds and saved
+snapshots stay in °F, mph, km and 12-hour text; `DashboardContext` and
+`PeopleContext` convert a display copy, so cards must not convert values again.
+Celsius is converted from the feed's whole °F and can differ by one degree.
+
+On the dashboard, Back asks before leaving and a second Back exits. Select keeps
+the app open. Home always goes to the TV's own launcher.
+
 ## TV controls
 
 Open **Settings → Device** for TV controls. It shows

@@ -3,12 +3,14 @@ import {StyleSheet, View} from 'react-native';
 import type {Weather} from '../../../../../shared/src/types';
 import {useTheme} from '../../../theme/ThemeContext';
 import {formatWeatherLocation, formatWeatherRange, formatWeatherObservation, formatResolvedWeatherLocation} from '../../../helpers/weatherHelpers';
+import {useRegion} from '../../../context/RegionContext';
 import WeatherMetric from './WeatherMetric';
 
 export default function CurrentWeatherOverview({weather, stacked = false}: {weather: Weather; stacked?: boolean}) {
   const theme = useTheme();
+  const {format} = useRegion();
   const humidity = weather.humidity !== undefined ? `${weather.humidity}%` : '--';
-  const wind = weather.windSpeed !== undefined ? `${weather.windSpeed} mph ${weather.windDirection || ''}` : '--';
+  const wind = weather.windSpeed !== undefined ? `${weather.windSpeed} ${weather.windUnit || 'mph'} ${weather.windDirection || ''}` : '--';
   const pressure = weather.pressure !== undefined ? `${weather.pressure} hPa` : '--';
   const range = formatWeatherRange(weather);
   const resolvedLocation = formatResolvedWeatherLocation(weather);
@@ -36,7 +38,7 @@ export default function CurrentWeatherOverview({weather, stacked = false}: {weat
       </View>
       <View style={!stacked && {flex: 1, minWidth: 0}}>
         {resolvedLocation && <Text testID='weather-resolved-location' style={[styles.source, {color: theme.colors.textSecondary}]}>{resolvedLocation}</Text>}
-        <Text testID='weather-observed-at' style={[styles.source, {color: theme.colors.textSecondary}]}>{formatWeatherObservation(weather)}</Text>
+        <Text testID='weather-observed-at' style={[styles.source, {color: theme.colors.textSecondary}]}>{formatWeatherObservation(weather, format.hour12)}</Text>
       </View>
     </View>
   );

@@ -4,6 +4,8 @@ import {ScrollView, View, Text} from 'react-native';
 import {ThemeProvider, useAppearance} from '../src/theme/ThemeContext';
 import WidgetCardSettings from '../src/components/settings/appearance/WidgetCardSettings';
 import SavedLayoutSettings from '../src/components/settings/appearance/SavedLayoutSettings';
+import ThemeSettings from '../src/components/settings/appearance/ThemeSettings';
+import AppearanceSettings from '../src/components/settings/appearance/AppearanceSettings';
 import ReadingSettings from '../src/components/settings/appearance/ReadingSettings';
 import AmbientSettings from '../src/components/settings/ambient/AmbientSettings';
 import AmbientBackdrop from '../src/components/ambient/AmbientBackdrop';
@@ -19,6 +21,7 @@ function Settings() {
     <View style={{flexDirection: 'row', gap: 12, marginBottom: 20}}>
       <button onClick={() => setSection('cards')}>Cards tab</button><button onClick={() => setSection('layout')}>Layout tab</button>
       <button onClick={() => setSection('reading')}>Fonts & reading tab</button>
+      <button onClick={() => setSection('themes')}>Themes tab</button><button onClick={() => setSection('colors')}>Colors tab</button>
       <button onClick={() => setSection('ambient')}>Ambient tab</button>
       <button onClick={() => setSection('polls')}>Polls tab</button>
       <button onClick={() => setSection('apps')}>Apps tab</button>
@@ -30,7 +33,7 @@ function Settings() {
       <WidgetCardSettings onOpenPolls={() => setSection('polls')}/>
     </View> : (
       <ScrollView style={{maxHeight: 560}}>
-        {section === 'apps' ? <FavoriteAppsSettings/> : section === 'polls' ? <PollSettings/> : section === 'ambient' ? <AmbientSettings onPreview={() => setPreviewAmbient(true)}/> : section === 'reading' ? <ReadingSettings/> : <SavedLayoutSettings/>}
+        {section === 'apps' ? <FavoriteAppsSettings/> : section === 'polls' ? <PollSettings/> : section === 'ambient' ? <AmbientSettings onPreview={() => setPreviewAmbient(true)}/> : section === 'themes' ? <ThemeSettings/> : section === 'colors' ? <AppearanceSettings section='colors'/> : section === 'reading' ? <ReadingSettings/> : <SavedLayoutSettings/>}
       </ScrollView>
     )}
     <pre data-appearance style={{display: 'none'}}>{JSON.stringify(appearance)}</pre>

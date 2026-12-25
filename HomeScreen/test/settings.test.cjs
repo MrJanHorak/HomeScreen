@@ -311,7 +311,7 @@ for (const width of [960, 1920]) test(`TV card and saved layout controls work wi
   await showCard(page, 'Activity · Alex');
   assert.equal((await state(page)).widgetLayout.grid.items.length, 3);
   await page.getByRole('button', {name: 'Layout tab', exact: true}).click();
-  await page.getByRole('button', {name: 'Balanced. All six cards, with the schedule prominent.', exact: true}).click();
+  await page.getByRole('button', {name: 'Balanced. Five cards, with the schedule prominent', exact: true}).click();
   const preset = await state(page);
   assert.equal(preset.widgetLayout.widgets.find((widget) => widget.kind === 'poll').visible, false);
   assert.equal(preset.widgetLayout.grid, null);

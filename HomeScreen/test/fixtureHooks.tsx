@@ -45,7 +45,7 @@ const ScopedTheme = createContext<TVThemeType | null>(null);
 export function useTheme() {
   const scoped = useContext(ScopedTheme);
   const appearance = useFixture().appearance || DEFAULT_APPEARANCE;
-  return scoped || {...themeForPalette(appearance.palette, appearance.customAccent, appearance.backgroundColor, appearance.background, appearance.reading), fontsReady: true};
+  return scoped || {...themeForPalette(appearance.palette, appearance.customAccent, appearance.backgroundColor, appearance.background, appearance.reading, appearance.look), fontsReady: true};
 }
 export function useAppearance() {const fixture = useFixture(); return {appearance: fixture.appearance || DEFAULT_APPEARANCE, ready: true, setWidgetLayout: fixture.setWidgetLayout || (() => undefined)};}
 export function useFeeds() {return {feeds: useFixture().feeds || {}, loading: false, offline: false, refresh: () => undefined};}

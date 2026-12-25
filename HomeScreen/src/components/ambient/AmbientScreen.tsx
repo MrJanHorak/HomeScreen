@@ -12,14 +12,17 @@ import type { SelectedPhoto } from '../../services/api';
 import type { CalendarEvent } from '../../../../shared/src/types';
 import AmbientBackdrop from './AmbientBackdrop';
 import {useMotion} from '../../accessibility/MotionContext';
+import {useRegion} from '../../context/RegionContext';
+import {formatClock} from '../../helpers/regionFormat';
 
 const INFO_INTERVAL_MS = 90_000;
 
 function minutesFromMidnight(time: string): number | null {
-  const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(time);
+  const match = /^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i.exec(time);
   if (!match) return null;
-  const hour =
-    (Number(match[1]) % 12) + (match[3].toUpperCase() === 'PM' ? 12 : 0);
+  const hour = match[3]
+    ? (Number(match[1]) % 12) + (match[3].toUpperCase() === 'PM' ? 12 : 0)
+    : Number(match[1]);
   return hour * 60 + Number(match[2]);
 }
 
@@ -55,6 +58,7 @@ interface Props {
 export default function AmbientScreen({ preference, selectedPhotos }: Props) {
   const theme = useTheme();
   const {reduced, foreground} = useMotion();
+  const {format} = useRegion();
   const { weather, schedule, upcomingEvents, health, tasks, meals } =
     useDashboard();
   const [now, setNow] = useState(() => new Date());
@@ -185,10 +189,7 @@ export default function AmbientScreen({ preference, selectedPhotos }: Props) {
           })}
         </Text>
         <Text style={[styles.time, {color: theme.colors.textPrimary}]} numberOfLines={1}>
-          {now.toLocaleTimeString('en-US', {
-            hour: 'numeric',
-            minute: '2-digit',
-          })}
+          {formatClock(now, format.hour12)}
         </Text>
         {detail && (
           <Animated.View style={{ opacity: detailOpacity }}>

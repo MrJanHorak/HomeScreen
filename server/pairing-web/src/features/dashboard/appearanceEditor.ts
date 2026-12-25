@@ -8,9 +8,13 @@ import {createGridEditor} from './grid/gridEditor';
 import {createCardStyleEditor} from './cards/cardStyleEditor';
 import {createPhotoGallery} from './photos/photoGallery';
 import {createAmbientEditor} from './ambient/ambientEditor';
+import {createLayoutPicker} from './layoutPicker';
+import {createThemePicker} from './themePicker';
 import {createReadingEditor} from './readingEditor';
 import {normalizeAmbient} from './ambient/ambientPreferences';
-import {copyCards, normalizeAppearance, appearanceDifferences, LAYOUT_PRESETS, PALETTE_COLORS} from './appearanceModel';
+import {CARD_CORNERS, normalizeLook} from '../../../../functions/src/utils/look';
+import type {CardLook, Look} from '../../../../functions/src/utils/look';
+import {normalizeAppearance, appearanceDifferences, PALETTE_COLORS} from './appearanceModel';
 import type {Appearance, Card, CardId} from './appearanceModel';
 import {APPEARANCE_EDITOR_TEMPLATE} from './appearanceTemplate';
 import {createAppearanceLibraryView} from './library/appearanceLibraryView';
@@ -48,16 +52,30 @@ export function createAppearanceEditor(
   const getElement = <T extends HTMLElement>(selector: string) => requiredElement<T>(root, selector);
   const content = getElement('#appearance-content');
   const status = getElement('#appearance-status');
-  const layout = getElement<HTMLSelectElement>('#layout-select');
   const mode = getElement<HTMLSelectElement>('#layout-mode');
   const palette = getElement<HTMLSelectElement>('#palette-select');
   const accent = getElement<HTMLInputElement>('#accent-color');
+  const cardLook = getElement<HTMLSelectElement>('#card-look');
+  const cardCorners = getElement<HTMLSelectElement>('#card-corners');
+  const blendOn = getElement<HTMLInputElement>('#blend-on');
+  const blendColor = getElement<HTMLInputElement>('#blend-color');
+  const surfaceOn = getElement<HTMLInputElement>('#surface-on');
+  const surfaceColor = getElement<HTMLInputElement>('#surface-color');
   const background = getElement<HTMLSelectElement>('#background-select');
   const backgroundColor = getElement<HTMLInputElement>('#background-color');
   const backgroundZoom = getElement<HTMLInputElement>('#background-zoom');
   const preview = createAppearancePreview(root);
-  const readingEditor = createReadingEditor(getElement('#reading-editor'), (reading) => {
+  const readingEditor = createReadingEditor(getElement('#reading-editor'), (reading, font) => {
     appearance.reading = reading;
+    appearance.look = {...normalizeLook(appearance.look), font};
+    render();
+  });
+  const themePicker = createThemePicker(getElement('#theme-picker'), (change) => {
+    appearance = change(appearance);
+    render();
+  });
+  const layoutPicker = createLayoutPicker(getElement('#layout-picker'), (change) => {
+    appearance = change(appearance);
     render();
   });
   const libraryView = createAppearanceLibraryView(root, {
@@ -207,26 +225,38 @@ export function createAppearanceEditor(
     render();
   }
   function render() {
-    readingEditor.render(appearance.reading, busy);
+    readingEditor.render(appearance.reading, appearance.look, busy);
     ambientEditor.render(normalizeAmbient(appearance.ambient), busy);
     content.hidden = !loaded;
     if (!loaded) return;
-    layout.value = appearance.layout;
+    themePicker.render(appearance, busy);
+    layoutPicker.render(appearance, busy);
     mode.value = appearance.grid ? 'grid' : 'rows';
     mode.disabled = busy;
     gridEditor.render(appearance.grid, appearance.cards, busy);
     surfaces.render(appearance.cardStyles, busy, PALETTE_COLORS[appearance.palette].background);
     getElement('#cards-hint').textContent = appearance.grid
-      ? 'Show or hide cards here. New cards use available space; shrink or move a card if the canvas is full. Choose a starting layout to reset the arrangement.'
+      ? 'Show or hide cards here. New cards use available space; shrink or move a card if the canvas is full. Choose a ready-made layout to start again.'
       : 'Drag to reorder, or use the arrow buttons. Wide cards take twice the row space.';
     palette.value = appearance.palette;
     accent.value = appearance.customAccent;
+    const look = normalizeLook(appearance.look);
+    blendOn.checked = look.blend !== null;
+    blendOn.disabled = busy || appearance.background !== 'solid';
+    blendColor.value = look.blend || appearance.backgroundColor;
+    blendColor.disabled = blendOn.disabled || !blendOn.checked;
+    surfaceOn.checked = look.surface !== null;
+    surfaceOn.disabled = busy || appearance.palette !== 'custom';
+    surfaceColor.value = look.surface || '#1E293B';
+    surfaceColor.disabled = surfaceOn.disabled || !surfaceOn.checked;
+    cardLook.value = look.card;
+    cardCorners.value = Object.entries(CARD_CORNERS).find(([, item]) => item.radius === look.radius)?.[0] || 'other';
     background.value = appearance.background;
     backgroundColor.value = appearance.backgroundColor;
     backgroundZoom.value = String(Math.round(appearance.backgroundZoom * 100));
     getElement('#background-zoom-value').textContent = `${backgroundZoom.value}%`;
     backgroundZoom.disabled = busy || appearance.background === 'solid';
-    for (const control of [layout, palette, accent, background]) control.disabled = busy;
+    for (const control of [palette, accent, background, cardLook, cardCorners]) control.disabled = busy;
     backgroundColor.disabled = busy || appearance.background !== 'solid';
     cardEditor.render(appearance.cards, Boolean(appearance.grid), busy);
     preview.render(appearance, savedPhoto);
@@ -236,7 +266,7 @@ export function createAppearanceEditor(
     getElement('#legacy-card-style-section').hidden = Boolean(appearance.widgetLayout);
     if (appearance.widgetLayout) {
       for (const selector of ['#card-list', '#grid-editor', '#tv-preview', '#card-style-editor', '#grid-position-controls', '#cards-hint']) getElement(selector).hidden = true;
-      mode.disabled = true; layout.disabled = true;
+      mode.disabled = true;
     } else {
       for (const selector of ['#card-list', '#tv-preview', '#card-style-editor', '#cards-hint']) getElement(selector).hidden = false;
     }
@@ -405,16 +435,6 @@ export function createAppearanceEditor(
     event.preventDefault();
     event.returnValue = '';
   });
-  layout.addEventListener('change', () => {
-    const selected = layout.value as Appearance['layout'];
-    appearance.layout = selected;
-    if (selected !== 'custom') {
-      appearance.cards = copyCards(LAYOUT_PRESETS[selected]);
-      if (appearance.grid) appearance.grid = gridFromCards(appearance.cards);
-      appearance.layout = appearance.grid ? 'custom' : selected;
-    }
-    render();
-  });
   mode.addEventListener('change', () => {
     appearance.grid = mode.value === 'grid' ? gridFromCards(appearance.cards) : null;
     appearance.layout = 'custom';
@@ -422,7 +442,23 @@ export function createAppearanceEditor(
   });
   palette.addEventListener('change', () => {
     appearance.palette = palette.value as Appearance['palette'];
+    // A theme's card color belongs to that theme, not to the next color scheme.
+    if (appearance.palette !== 'custom') changeLook({surface: null});
+    else render();
+  });
+  function changeLook(changes: Partial<Look>) {
+    appearance.look = {...normalizeLook(appearance.look), ...changes};
     render();
+  }
+  blendOn.addEventListener('change', () => changeLook({blend: blendOn.checked ? blendColor.value : null}));
+  blendColor.addEventListener('input', () => changeLook({blend: blendColor.value}));
+  surfaceOn.addEventListener('change', () => changeLook({surface: surfaceOn.checked ? surfaceColor.value : null}));
+  surfaceColor.addEventListener('input', () => changeLook({surface: surfaceColor.value}));
+  cardLook.addEventListener('change', () => {
+    changeLook({card: cardLook.value as CardLook});
+  });
+  cardCorners.addEventListener('change', () => {
+    changeLook({radius: CARD_CORNERS[cardCorners.value as keyof typeof CARD_CORNERS].radius});
   });
   accent.addEventListener('input', () => {
     appearance.customAccent = accent.value;

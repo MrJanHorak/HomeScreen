@@ -1,0 +1,13 @@
+.theme-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
+.theme-card { display: grid; align-content: start; gap: 5px; min-width: 0; padding: 8px; border: 1px solid #3a4b52; border-radius: 12px; background: #ffffff08; color: #edf5f2; font: inherit; text-align: left; cursor: pointer; }
+.theme-card:hover { background: #ffffff12; }
+.theme-card:focus-visible { outline: 2px solid #b9e6d1; outline-offset: 2px; }
+.theme-card[aria-pressed=true] { border-color: #b9e6d1; box-shadow: 0 0 0 1px #b9e6d1; }
+.theme-card[aria-pressed=true] strong::before { content: '✓ '; color: #b9e6d1; }
+.theme-card:disabled { opacity: .55; cursor: default; }
+.theme-card strong { margin-top: 4px; font-size: 14px; }
+.theme-card small { color: #acbdc3; font-size: 12px; line-height: 1.4; }
+.theme-sample { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px; border-radius: 8px; }
+.theme-sample span { display: grid; place-items: center; min-height: 42px; border: 1.5px solid transparent; color: #f8fafc; font-size: 16px; font-weight: 700; }
+.layout-sample { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 2px; aspect-ratio: 16 / 9; padding: 5px; border-radius: 8px; background: #101a28; }
+.layout-sample span { display: grid; place-items: center; overflow: hidden; border: 1px solid #66768b; border-radius: 3px; background: #24344d; color: #f8fafc; font-size: 8px; line-height: 1; }

@@ -14,6 +14,7 @@ import {PeopleProvider} from './src/context/PeopleContext';
 import {FeedsProvider} from './src/context/FeedsContext';
 import {NarrationProvider} from './src/accessibility/NarrationContext';
 import {MotionProvider} from './src/accessibility/MotionContext';
+import {RegionProvider} from './src/context/RegionContext';
 import {markStartup} from './src/services/startupTiming';
 
 import backgroundImage from './assets/media/wp8860764-nasa-4k-wallpapers.jpg';
@@ -91,7 +92,7 @@ export default function App() {
   return (
     <AuthProvider>
       <ThemeProvider>
-        <MotionProvider><NarrationProvider><ThemedScreen /></NarrationProvider></MotionProvider>
+        <RegionProvider><MotionProvider><NarrationProvider><ThemedScreen /></NarrationProvider></MotionProvider></RegionProvider>
       </ThemeProvider>
     </AuthProvider>
   );

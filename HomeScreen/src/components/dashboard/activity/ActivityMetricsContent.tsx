@@ -23,7 +23,7 @@ export default function ActivityMetricsContent({health, width, height, scale, ti
   const progress = goalProgress(health.steps, health.stepGoal);
   const stats: ActivityMetric[] = [
     {text: `${health.steps.toLocaleString()} steps`, icon: 'walk', color: '#38BDF8'},
-    {text: `${health.distance.toFixed(1)} km`, icon: 'map-marker-distance', color: '#34D399'},
+    {text: `${health.distance.toFixed(1)} ${health.distanceUnit || 'km'}`, icon: 'map-marker-distance', color: '#34D399'},
     {text: `${health.activeMinutes ?? '—'} move min`, icon: 'timer-outline', color: '#FBBF24'},
     {
       text: `${Math.round(health.calories).toLocaleString()} ${health.estimatedRestingCalories ? 'est. ' : ''}kcal`,

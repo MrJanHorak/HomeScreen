@@ -8,6 +8,7 @@ import GooglePhotosBackgroundPicker from '../shared/GooglePhotosBackgroundPicker
 import RemoteColorPicker from './RemoteColorPicker';
 import Option from './AppearanceOption';
 import WidgetCardSettings from './WidgetCardSettings';
+import CardLookSettings from './CardLookSettings';
 import SavedLayoutSettings from './SavedLayoutSettings';
 import {styles} from './appearanceStyles';
 export type AppearanceSection = 'colors' | 'background' | 'layout' | 'cards';
@@ -156,6 +157,7 @@ export default function AppearanceSettings({
               )}
             </>
           )}
+          <CardLookSettings />
         </>
       )}
 

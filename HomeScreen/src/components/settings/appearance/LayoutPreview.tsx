@@ -12,6 +12,9 @@ import {themeForPalette} from '../../../theme/tvTheme';
 import {widgetRows} from '../../../../../server/functions/src/utils/widgets';
 import type {Widget} from '../../../../../server/functions/src/utils/widgets';
 import {widgetLabel} from './widgetControls';
+import {cardLookColors, normalizeLook} from '../../../../../server/functions/src/utils/look';
+import {normalizeReading, readingColors} from '../../../../../server/functions/src/utils/reading';
+import GradientFill from '../../shared/GradientFill';
 import {gridRect} from '../../../../../server/functions/src/utils/dashboardLayout';
 
 export default function LayoutPreview({
@@ -33,7 +36,7 @@ export default function LayoutPreview({
   const [area, setArea] = useState({width: 0, height: 0});
   const {appearance: currentAppearance, photoDataUrl} = useAppearance();
   const appearance = suppliedAppearance || currentAppearance;
-  const theme = suppliedAppearance ? themeForPalette(appearance.palette, appearance.customAccent, appearance.backgroundColor, appearance.background) : currentTheme;
+  const theme = suppliedAppearance ? themeForPalette(appearance.palette, appearance.customAccent, appearance.backgroundColor, appearance.background, normalizeReading(appearance.reading), normalizeLook(appearance.look)) : currentTheme;
   const widgets = appearance.widgetLayout;
   const rows = widgets ? widgetRows(widgets.widgets) : getCardRows(cards);
   const grid = widgets ? widgets.grid : (large || suppliedAppearance ? appearance.grid : null);
@@ -47,15 +50,17 @@ export default function LayoutPreview({
       custom && !custom.useThemeSurface
         ? cardInk(custom, theme.colors.background, theme.colors.focusRing)
         : null;
+    const look = ink || readingColors(theme.reading) ? null : cardLookColors(theme.look.card, theme.colors.surface, theme.colors.focusRing);
     return {
+      gradient: look?.gradient,
       backgroundColor:
         custom && !custom.useThemeSurface
           ? cardSurface(custom)
-          : theme.colors.glassSurfaceFocused,
-      borderColor: ink?.border || theme.colors.glassBorderTop,
+          : look?.background || theme.colors.glassSurfaceFocused,
+      borderColor: ink?.border || look?.border || theme.colors.glassBorderTop,
       color: ink?.primary || theme.colors.textPrimary,
       borderWidth: custom?.borderWidth ?? 1,
-      borderRadius: custom?.borderRadius ?? 5,
+      borderRadius: custom?.borderRadius ?? (theme.look.radius === null ? 5 : Math.round(theme.look.radius / 4)),
     };
   };
   const image =
@@ -75,6 +80,7 @@ export default function LayoutPreview({
       ]}
       accessible={false}
     >
+      {theme.backgroundBlend && <GradientFill from={theme.colors.background} to={theme.backgroundBlend} />}
       {image && (
         <Image source={image} resizeMode='cover' style={styles.previewImage} />
       )}
@@ -98,6 +104,7 @@ export default function LayoutPreview({
                 },
               ]}
             >
+              {tileColors(item.id).gradient && <GradientFill from={tileColors(item.id).gradient![0]} to={tileColors(item.id).gradient![1]} />}
               <Text
                 numberOfLines={1}
                 style={[
@@ -134,6 +141,7 @@ export default function LayoutPreview({
                     },
                   ]}
                 >
+                  {tileColors(card.id).gradient && <GradientFill from={tileColors(card.id).gradient![0]} to={tileColors(card.id).gradient![1]} />}
                   <Text
                     numberOfLines={1}
                     style={[

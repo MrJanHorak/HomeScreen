@@ -3,12 +3,13 @@ import {ScrollView, View} from 'react-native';
 import {usePolls} from '../../../context/PollsContext';
 import {useTheme} from '../../../theme/ThemeContext';
 import useTVClock from '../../../hooks/useTVClock';
+import {useRegion} from '../../../context/RegionContext';
 import {PollJoinQR, PollResultRow, pollDeadline} from '../../dashboard/polls/PollParts';
 import {companionSiteUrl} from '../../../services/companionSite';
 import {useDetailLayout} from '../../shared/DetailLayout';
 
 export default function PollDetailView({roundId}: {roundId: string}) {
-  const {rounds, stale, loading, offsetMs} = usePolls(); const poll = rounds[roundId]; const theme = useTheme();
+  const {rounds, stale, loading, offsetMs} = usePolls(); const poll = rounds[roundId]; const theme = useTheme(); const {format} = useRegion();
   const {compact} = useDetailLayout();
   const now = useTVClock(poll?.state === 'open' && poll.endsAtMs !== null ? poll.endsAtMs - offsetMs : undefined) + offsetMs;
   const open = poll?.state === 'open' && (poll.endsAtMs === null || now < poll.endsAtMs);
@@ -20,7 +21,7 @@ export default function PollDetailView({roundId}: {roundId: string}) {
   return <ScrollView showsVerticalScrollIndicator contentContainerStyle={{gap: compact ? 10 : 20, padding: compact ? 4 : 12}}>
     <Text style={[ink, {fontSize: compact ? 24 : 32, fontWeight: '700'}]}>{poll.question}</Text>
     {!!poll.description && <Text style={[ink, {fontSize: compact ? 16 : 20}]}>{poll.description}</Text>}
-    <Text style={[ink, {fontSize: compact ? 16 : 20}]}>{pollDeadline(poll, now)} · {poll.timeZone}{poll.results !== null ? ` · ${poll.total} votes` : ''}</Text>
+    <Text style={[ink, {fontSize: compact ? 16 : 20}]}>{pollDeadline(poll, now, format.hour12)} · {poll.timeZone}{poll.results !== null ? ` · ${poll.total} votes` : ''}</Text>
     {stale && <Text style={[ink, {fontSize: 18}]}>Results may be out of date.</Text>}
     {!open && poll.state === 'open' && <Text style={[ink, {fontSize: 18}]}>Final results syncing…</Text>}
     {!open && poll.total > 0 && poll.answerMode !== 'written' && <Text style={[ink, {fontSize: 24}]}>{leaders.length === 1 ? `Winner: ${leaders[0].label}` : leaders.length > 1 ? `Tie: ${leaders.map((r) => r.label).join(', ')}` : ''}</Text>}

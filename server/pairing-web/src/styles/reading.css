@@ -10,6 +10,54 @@
   font-weight: 600 900;
   font-display: swap;
 }
+@font-face {
+  font-family: 'Nunito';
+  src: url('../../../../HomeScreen/assets/fonts/Nunito-Regular.ttf') format('truetype');
+  font-weight: 400 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Nunito';
+  src: url('../../../../HomeScreen/assets/fonts/Nunito-Bold.ttf') format('truetype');
+  font-weight: 600 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lora';
+  src: url('../../../../HomeScreen/assets/fonts/Lora-Regular.ttf') format('truetype');
+  font-weight: 400 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lora';
+  src: url('../../../../HomeScreen/assets/fonts/Lora-Bold.ttf') format('truetype');
+  font-weight: 600 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('../../../../HomeScreen/assets/fonts/SpaceGrotesk-Regular.ttf') format('truetype');
+  font-weight: 400 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('../../../../HomeScreen/assets/fonts/SpaceGrotesk-Bold.ttf') format('truetype');
+  font-weight: 600 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fredoka';
+  src: url('../../../../HomeScreen/assets/fonts/Fredoka-Regular.ttf') format('truetype');
+  font-weight: 400 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fredoka';
+  src: url('../../../../HomeScreen/assets/fonts/Fredoka-Bold.ttf') format('truetype');
+  font-weight: 600 900;
+  font-display: swap;
+}
 .reading-sample {padding: 20px; border-radius: 12px; margin-block: 16px; font-size: 20px; line-height: 1.4; overflow-wrap: anywhere;}
 .reading-sample p {margin-block: 12px 0;}
 #reading-color-status {font-size: 14px;}

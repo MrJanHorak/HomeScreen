@@ -26,7 +26,7 @@ export default function WeatherDashboardCard({ width, height }: CardDimensions) 
   const highLow = available ? formatWeatherRange(weather) : '';
   const metrics = available ? [
     Number.isFinite(weather?.windSpeed) ? { icon: 'weather-windy' as const,
-      text: `${weather?.windSpeed} mph wind${weather?.windDirection ? ` · ${weather.windDirection}` : ''}` } : null,
+      text: `${weather?.windSpeed} ${weather?.windUnit || 'mph'} wind${weather?.windDirection ? ` · ${weather.windDirection}` : ''}` } : null,
     Number.isFinite(weather?.humidity) ? { icon: 'water-percent' as const, text: `${weather?.humidity}% humidity` } : null,
   ].filter(item => item !== null) : [];
   const plan = planWeatherCard({ width, height, scale, temperature,

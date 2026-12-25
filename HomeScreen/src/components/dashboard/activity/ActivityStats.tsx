@@ -8,6 +8,7 @@ interface ActivityStatsProps {
   steps: number;
   calories: number;
   distance: number;
+  distanceUnit?: 'km' | 'mi';
   activeMinutes: number | null;
   estimatedRestingCalories?: number;
   showSteps?: boolean;
@@ -19,6 +20,7 @@ export default function ActivityStats({
   steps,
   calories,
   distance,
+  distanceUnit = 'km',
   activeMinutes,
   estimatedRestingCalories = 0,
   showSteps = true,
@@ -54,7 +56,7 @@ export default function ActivityStats({
           {distance.toFixed(1)}
         </Text>
         <Text numberOfLines={1} style={[styles.statUnit, compact && styles.compactUnit, unitStyle, { color: theme.colors.textSecondary }]}>
-          km
+          {distanceUnit}
         </Text>
       </View>
 

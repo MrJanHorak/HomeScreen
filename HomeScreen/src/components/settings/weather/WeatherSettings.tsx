@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import {View, StyleSheet, Platform} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../../theme/ThemeContext';
+import {accentTint} from '../../../theme/tvTheme';
 import { useDashboard } from '../../../context/DashboardContext';
 import { useControlFocus } from '../../../hooks/useControlFocus';
 import { PRESET_CITIES } from '../../../services/weatherLocationService';
@@ -90,7 +91,7 @@ export default function WeatherSettings() {
               styles.smallActionBtn,
               {
                 borderColor: theme.colors.focusRing,
-                backgroundColor: 'rgba(56, 189, 248, 0.15)',
+                backgroundColor: accentTint(theme, 0.15),
               },
               focusStyle('add-location'),
             ]}
@@ -266,7 +267,7 @@ export default function WeatherSettings() {
                     styles.activeLocationRow,
                     {
                       borderColor: theme.colors.focusRing,
-                      backgroundColor: 'rgba(56, 189, 248, 0.08)',
+                      backgroundColor: accentTint(theme, 0.08),
                     },
                   ],
                 ]}
@@ -277,7 +278,7 @@ export default function WeatherSettings() {
                       styles.locIconCircle,
                       {
                         backgroundColor: isActive
-                          ? 'rgba(56, 189, 248, 0.2)'
+                          ? accentTint(theme, 0.2)
                           : 'rgba(255, 255, 255, 0.06)',
                       },
                     ]}
@@ -304,7 +305,7 @@ export default function WeatherSettings() {
                         {loc.name}
                       </Text>
                       {isActive && (
-                        <View style={styles.activeTag}>
+                        <View style={[styles.activeTag, {backgroundColor: theme.colors.focusRing}]}>
                           <Text style={styles.activeTagText}>ACTIVE</Text>
                         </View>
                       )}
@@ -556,7 +557,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
-    backgroundColor: '#38BDF8',
   },
   activeTagText: {
     fontSize: 10,

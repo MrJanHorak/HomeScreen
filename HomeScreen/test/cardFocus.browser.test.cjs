@@ -11,7 +11,7 @@ const modules = Object.fromEntries([
   ['scheduler', 'scheduler/cjs/scheduler.production.js'],
 ].map(([name, file]) => [name, fs.readFileSync(path.join(path.dirname(require.resolve(file.split('/')[0])), ...file.split('/').slice(1)), 'utf8')]));
 for (const [name, file] of Object.entries({TVCard: 'src/components/shared/TVCard.tsx',
-  theme: 'src/theme/tvTheme.ts', reading: '../server/functions/src/utils/reading.ts', cardStyle: '../server/functions/src/utils/cardStyle.ts',
+  theme: 'src/theme/tvTheme.ts', reading: '../server/functions/src/utils/reading.ts', cardStyle: '../server/functions/src/utils/cardStyle.ts', look: '../server/functions/src/utils/look.ts',
   dashboardLayout: '../server/functions/src/utils/dashboardLayout.ts'})) {
   modules[name] = ts.transpileModule(fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8'), {
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX},
@@ -28,6 +28,7 @@ test('focus decoration does not rerender custom card contents; appearance change
   await page.evaluate(modules => {
     const loaded = {};
     const aliases = {'../../../server/functions/src/utils/reading': 'reading',
+      '../../../server/functions/src/utils/look': 'look', '../../../../server/functions/src/utils/look': 'look',
       '../../../../server/functions/src/utils/reading': 'reading', './reading': 'reading',
       '../../../../server/functions/src/utils/cardStyle': 'cardStyle', './dashboardLayout': 'dashboardLayout'};
     function load(name) {
@@ -50,6 +51,7 @@ test('focus decoration does not rerender custom card contents; appearance change
     });
     loaded['react-native'] = {exports: {Platform: {OS: 'android', Version: 30, select: value => value.android}, StyleSheet: {create: value => value}}};
     loaded['./NarratedPressable'] = {exports: Pressable};
+    loaded['./GradientFill'] = {exports: () => null};
     loaded['./ReadingText'] = {exports: ({children}) => React.createElement('span', null, children)};
     loaded['../../theme/ThemeContext'] = {exports: {useTheme: () => React.useContext(Theme),
       useAppearance: () => ({appearance: React.useContext(Appearance)}),

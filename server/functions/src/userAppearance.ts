@@ -11,6 +11,7 @@ import {isDeepStrictEqual} from "node:util";
 import {validWidgetLayout, legacyWidgetProjection} from "./utils/widgets";
 
 import {validReading} from "./utils/reading";
+import {validLook} from "./utils/look";
 
 const CARD_IDS = ["weather", "schedule", "activity", "media", "meal", "todo"];
 const LAYOUTS = ["balanced", "agenda", "wellness", "calm", "custom"];
@@ -25,6 +26,7 @@ export function validAppearance(value: unknown): boolean {
   if (appearance.cardStyles !== undefined && !validCardStyles(appearance.cardStyles)) return false;
   if (appearance.backgroundZoom !== undefined && !validPhotoZoom(appearance.backgroundZoom)) return false;
   if (appearance.reading !== undefined && !validReading(appearance.reading)) return false;
+  if (appearance.look !== undefined && !validLook(appearance.look)) return false;
   const ambient = appearance.ambient;
   if (ambient !== undefined) {
     if (!ambient || typeof ambient !== "object") return false;
@@ -109,6 +111,7 @@ export async function handleUserAppearance(req: Request, res: Response): Promise
         const appearance = {...req.body.appearance};
         // Older TVs retain reading preferences when saving unrelated appearance settings.
         if (appearance.reading === undefined && existing?.appearance?.reading) appearance.reading = existing.appearance.reading;
+        if (appearance.look === undefined && existing?.appearance?.look) appearance.look = existing.appearance.look;
         if (appearance.widgetLayout === undefined && existing?.appearance?.widgetLayout) {
           const previous = existing.appearance;
           if (!isDeepStrictEqual(appearance.cards, previous.cards) ||

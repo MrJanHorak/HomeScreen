@@ -175,7 +175,7 @@ export default function ActivityDetailView({
                     { color: theme.colors.textPrimary },
                   ]}
                 >
-                  {act.distance} km
+                  {act.distance} {act.distanceUnit || 'km'}
                 </Text>
                 <Text
                   style={[
@@ -183,7 +183,7 @@ export default function ActivityDetailView({
                     { color: theme.colors.textSecondary },
                   ]}
                 >
-                  Target: {act.distanceGoal} km
+                  Target: {act.distanceGoal} {act.distanceUnit || 'km'}
                 </Text>
               </View>
             </View>

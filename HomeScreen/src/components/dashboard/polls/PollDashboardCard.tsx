@@ -6,12 +6,13 @@ import useCompactTVLayout from '../../../hooks/useCompactTVLayout';
 import useTVClock from '../../../hooks/useTVClock';
 import CardHeader from '../shared/CardHeader';
 import {pollCardLayout} from './pollCardLayout';
+import {useRegion} from '../../../context/RegionContext';
 import {PollJoinQR, PollResultRow, pollDeadline} from './PollParts';
 import type {Widget} from '../../../../../server/functions/src/utils/widgets';
 
 export default function PollDashboardCard({widget, width, height}: {widget: Widget; width: number; height: number}) {
   const {rounds, stale, loading, offsetMs} = usePolls(); const poll = rounds[widget.roundId || ''];
-  const theme = useTheme(); const scale = useCompactTVLayout() ? 1 : 1.4;
+  const theme = useTheme(); const {format} = useRegion(); const scale = useCompactTVLayout() ? 1 : 1.4;
   const now = useTVClock(poll?.state === 'open' && poll.endsAtMs !== null ? poll.endsAtMs - offsetMs : undefined) + offsetMs;
   const question = poll?.question || (loading ? 'Loading poll…' : 'Poll unavailable');
   const closed = poll && (poll.state !== 'open' || poll.endsAtMs !== null && now >= poll.endsAtMs);
@@ -21,7 +22,7 @@ export default function PollDashboardCard({widget, width, height}: {widget: Widg
   const leaders = results.filter((r) => max > 0 && r.count === max);
   const status = !poll ? 'Open details to manage polls' : stale ? 'Results may be out of date' :
     closed ? `${poll.state === 'open' ? 'Final results syncing' : 'Closed'} · ${poll.total} votes${leaders.length > 1 ? ' · Tie' : ''}` :
-      `${poll.results === null ? 'Results hidden until close' : `${poll.total} ${poll.total === 1 ? 'vote' : 'votes'}`} · ${pollDeadline(poll, now)}`;
+      `${poll.results === null ? 'Results hidden until close' : `${poll.total} ${poll.total === 1 ? 'vote' : 'votes'}`} · ${pollDeadline(poll, now, format.hour12)}`;
   return <View testID="adaptive-poll" style={{width, height, overflow: 'hidden', gap: plan.gap}}>
     <CardHeader id="poll" scale={scale} height={18 * scale} badge={closed ? 'Closed' : stale ? 'Offline' : 'Vote'}/>
     <View style={{flexDirection: plan.sideBySide ? 'row' : 'column', gap: plan.sideBySide ? 20 * scale : plan.gap}}>

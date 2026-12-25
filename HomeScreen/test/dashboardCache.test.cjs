@@ -21,6 +21,9 @@ const deferred = () => {
 };
 const sourceContract = load('../server/functions/src/utils/dashboardSources.ts');
 const noticeContract = load('src/services/dashboardSourceNotice.ts');
+const regionContract = load('src/helpers/regionFormat.ts');
+const US_REGION = regionContract.US_FORMAT;
+const METRIC_REGION = {hour12: false, celsius: true, miles: false};
 function summary(title = 'Dinner') {
   return {schedule: [], upcomingEvents: [], tasks: [{id: 'task', title, due: null}],
     meals: {status: 'not_connected', items: []}, weather: {temp: '72°', condition: 'Sunny'},
@@ -207,6 +210,9 @@ function themeSetup({diskFails = false} = {}) {
     react, 'react/jsx-runtime': {jsx: (_type, props) => props},
     './useReadingFonts': () => [true, null],
     '../../../server/functions/src/utils/reading': {normalizeReading: (value) => value},
+    '../../../server/functions/src/utils/look': {normalizeLook: (value) => value, displayFont: () => ({native: null})},
+    '../../../server/functions/src/utils/themes': {},
+    '../../../server/functions/src/utils/layouts': {currentLayout: () => null, applyLayout: (value) => value},
     '../../../server/functions/src/utils/widgets': {},
     '@react-native-async-storage/async-storage': {
       getItem: async () => {if (diskFails) throw new Error('Disk unavailable'); return JSON.stringify(local);},
@@ -345,9 +351,11 @@ test('DashboardProvider clears card loading from disk, maps default-city weather
     },
     useRef: (value) => {const index = refIndex++; if (initial) refs[index] = {current: value}; return refs[index];},
     useCallback: (fn) => fn,
+    useMemo: (fn) => fn(),
     useEffect: (fn) => {if (initial) effects.push(fn);},
   };
   const network = deferred();
+  let region = US_REGION;
   const data = summary('Saved task');
   const locations = data.savedLocations;
   const {DashboardProvider} = load('src/context/DashboardContext.tsx', {
@@ -355,6 +363,8 @@ test('DashboardProvider clears card loading from disk, maps default-city weather
     'react-native': {AppState: {currentState: 'active', addEventListener: () => ({remove() {}})}},
     'react/jsx-runtime': {jsx: (_type, props) => props},
     './AuthContext': {useAuth: () => ({user: {uid: 'owner'}})},
+    './RegionContext': {useRegion: () => ({format: region})},
+    '../helpers/regionFormat': regionContract,
     '../services/api': {fetchDashboardSummary: () => network.promise,
       getUserPreferences: async () => {throw new Error('Offline');},
       executeTVAction: async () => ({}), fetchLocationWeather: async () => data.weather},
@@ -377,6 +387,11 @@ test('DashboardProvider clears card loading from disk, maps default-city weather
   assert.equal(restored.tasks[0].title, 'Saved task'); assert.equal(restored.lastUpdated, data.updatedAt);
   assert.equal(restored.canCompleteTasks, false);
   assert.equal(restored.weather.temp, '72°'); assert.equal(restored.weather.location, 'Denver, US');
+  region = METRIC_REGION;
+  assert.equal(render().weather.temp, '22°'); assert.equal(render().health.distanceUnit, 'km');
+  assert.equal(data.weather.temp, '72°', 'the saved snapshot keeps feed units');
+  region = US_REGION;
+  assert.equal(render().weather.temp, '72°');
   network.reject(new Error('Offline')); await new Promise((resolve) => setImmediate(resolve));
   assert.equal(render().error, 'Offline'); assert.equal(render().tasks[0].title, 'Saved task');
   assert.equal(render().sources.tasks.status, 'unavailable');
@@ -405,6 +420,7 @@ test('preference hydration and city-list edits do not fetch the summary again; d
       if (!memo[index] || deps.some((dep, i) => dep !== memo[index].deps[i])) memo[index] = {fn, deps};
       return memo[index].fn;
     },
+    useMemo: (fn) => fn(),
     useEffect: (fn, deps) => {
       const index = effectIndex++;
       if (!effects[index] || deps.some((dep, i) => dep !== effects[index].deps[i])) queued.push(() => {
@@ -419,6 +435,8 @@ test('preference hydration and city-list edits do not fetch the summary again; d
     react, 'react/jsx-runtime': {jsx: (_type, props) => props},
     'react-native': {AppState: {currentState: 'active', addEventListener: () => ({remove() {}})}},
     './AuthContext': {useAuth: () => ({user: {uid: 'owner'}})},
+    './RegionContext': {useRegion: () => ({format: US_REGION})},
+    '../helpers/regionFormat': regionContract,
     '../services/api': {
       fetchDashboardSummary: async () => {requests++; return data;},
       getUserPreferences: () => preferences.promise, saveUserPreferences: async () => 1,

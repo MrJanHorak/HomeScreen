@@ -9,6 +9,7 @@ import {
 import { useState } from 'react';
 import { TVTheme } from '../../theme/tvTheme';
 import { useTheme } from '../../theme/ThemeContext';
+import GradientFill from '../shared/GradientFill';
 import useCompactTVLayout from '../../hooks/useCompactTVLayout';
 import { DEFAULT_PHOTO_ZOOM, normalizePhotoZoom } from '../../../../server/functions/src/utils/photoFraming';
 
@@ -38,6 +39,7 @@ export default function TVScreenWrapper({
         current.width === layout.width && current.height === layout.height ? current : {width: layout.width, height: layout.height})}
       style={[styles.background, { backgroundColor: theme.colors.background }]}
     >
+      {theme.backgroundBlend && !backgroundImage && <GradientFill from={theme.colors.background} to={theme.backgroundBlend} />}
       {backgroundImage && size.width > 0 && size.height > 0 && <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <Image source={backgroundImage} resizeMode="cover" accessible={false}
           style={{width: size.width, height: size.height, transform: [{scale: normalizePhotoZoom(backgroundZoom)}]}} />

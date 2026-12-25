@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import {View, StyleSheet, ScrollView, Platform, Modal} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../../theme/ThemeContext';
+import {accentTint} from '../../../theme/tvTheme';
 import { mockContinueWatching } from '../../../data/mockData';
 import { useWatchNext } from '../../../hooks/useWatchNext';
 import type { WatchNextItem } from '../../../hooks/useWatchNext';
@@ -77,10 +78,7 @@ export default function MediaDetailView() {
                 onPress={() => setSelectedShow(item)}
                 style={[
                   styles.showCard,
-                  isSelected && [
-                    styles.showCardSelected,
-                    { borderColor: theme.colors.focusRing },
-                  ],
+                  isSelected && { borderColor: theme.colors.focusRing, backgroundColor: accentTint(theme, 0.12) },
                 ]}
               >
                 <View style={styles.cardHeader}>
@@ -139,7 +137,7 @@ export function AndroidWatchDetail() {
     ? Math.min(1, selected.positionMs / selected.durationMs) : null;
   const closeActions = () => { setPendingHide(null); setShowHidden(false); };
   const hiddenButton = hidden.length > 0 && (
-    <Pressable onPress={() => setShowHidden(true)} style={({ focused }) => [styles.hiddenButton, focused && styles.hiddenButtonFocused]}>
+    <Pressable onPress={() => setShowHidden(true)} style={({ focused }) => [styles.hiddenButton, focused && {backgroundColor: accentTint(theme, 0.22), borderColor: theme.colors.focusRing}]}>
       <Text style={[styles.hiddenButtonText, { color: theme.colors.textPrimary }]}>Hidden titles ({hidden.length})</Text>
     </Pressable>
   );
@@ -154,7 +152,7 @@ export function AndroidWatchDetail() {
                 It will stay off this dashboard, including when the app publishes another episode. You can restore it from Hidden titles.
               </Text>
               <Pressable hasTVPreferredFocus onPress={() => { void hide(pendingHide); closeActions(); }}
-                style={({ focused }) => [styles.actionOption, focused && styles.actionOptionFocused]}>
+                style={({ focused }) => [styles.actionOption, focused && {backgroundColor: accentTint(theme, 0.25), borderColor: theme.colors.focusRing}]}>
                 <MaterialCommunityIcons name="eye-off-outline" size={22} color="#FFFFFF" />
                 <Text style={styles.actionOptionText}>Hide from Continue Watching</Text>
               </Pressable>
@@ -166,7 +164,7 @@ export function AndroidWatchDetail() {
                 {hidden.map((entry, index) => (
                   <Pressable key={entry.key} hasTVPreferredFocus={index === 0}
                     onPress={() => { void restore(entry.key); if (hidden.length === 1) closeActions(); }}
-                    style={({ focused }) => [styles.actionOption, focused && styles.actionOptionFocused]}>
+                    style={({ focused }) => [styles.actionOption, focused && {backgroundColor: accentTint(theme, 0.25), borderColor: theme.colors.focusRing}]}>
                     <MaterialCommunityIcons name="restore" size={22} color="#FFFFFF" />
                     <Text numberOfLines={1} style={styles.actionOptionText}>Restore {entry.title} · {entry.appName}</Text>
                   </Pressable>
@@ -174,7 +172,7 @@ export function AndroidWatchDetail() {
               </ScrollView>
             </>
           )}
-          <Pressable onPress={closeActions} style={({ focused }) => [styles.actionOption, styles.cancelOption, focused && styles.actionOptionFocused]}>
+          <Pressable onPress={closeActions} style={({ focused }) => [styles.actionOption, styles.cancelOption, focused && {backgroundColor: accentTint(theme, 0.25), borderColor: theme.colors.focusRing}]}>
             <Text style={styles.actionOptionText}>Cancel</Text>
           </Pressable>
         </View>
@@ -261,8 +259,8 @@ export function AndroidWatchDetail() {
               accessibilityLabel={`${item.title}, ${item.appName || item.packageName || 'TV app'}${selected.id === item.id ? ', up next' : ''}. Select to make up next. Hold to hide.`}
               style={[styles.showCard, styles.androidShowCard,
                 compact && {height: 136, padding: 10},
-                selected.id === item.id && styles.androidCardFeatured,
-                focusedId === item.id && [styles.androidCardFocused, { borderColor: theme.colors.focusRing }]]}
+                selected.id === item.id && {backgroundColor: accentTint(theme, 0.1), borderColor: accentTint(theme, 0.4)},
+                focusedId === item.id && [styles.androidCardFocused, { borderColor: theme.colors.focusRing, backgroundColor: accentTint(theme, 0.22), shadowColor: theme.colors.focusRing }]]}
             >
               <View style={styles.androidCardRow}>
                 <WatchPoster uri={item.posterUri} width={58} height={82} />
@@ -320,27 +318,22 @@ const styles = StyleSheet.create({
   androidCardFooter: { marginTop: 'auto', gap: 8, minHeight: 26, justifyContent: 'flex-end' },
   featuredLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   androidShowCard: { height: 166, justifyContent: 'flex-start' },
-  androidCardFeatured: { backgroundColor: 'rgba(56, 189, 248, 0.10)', borderColor: 'rgba(56, 189, 248, 0.4)' },
   androidCardFocused: {
-    backgroundColor: 'rgba(56, 189, 248, 0.22)',
     borderWidth: 3,
     transform: [{ scale: 1.04 }],
     elevation: 12,
-    shadowColor: '#38BDF8',
     shadowOpacity: 0.8,
     shadowRadius: 16,
   },
   sectionHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   sectionHint: { fontSize: 12, fontWeight: '500' },
   hiddenButton: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)' },
-  hiddenButtonFocused: { backgroundColor: 'rgba(56, 189, 248, 0.22)', borderColor: '#38BDF8' },
   hiddenButtonText: { fontSize: 13, fontWeight: '700' },
   actionsScrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.76)', alignItems: 'center', justifyContent: 'center' },
   actionsPanel: { width: 560, maxWidth: '90%', maxHeight: '75%', padding: 26, borderRadius: 20, backgroundColor: '#101C31', borderWidth: 1, borderColor: '#37506D', gap: 14 },
   actionsTitle: { fontSize: 26, fontWeight: '800' },
   actionsDescription: { fontSize: 15, lineHeight: 22 },
   actionOption: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 12, borderWidth: 2, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.06)' },
-  actionOptionFocused: { borderColor: '#38BDF8', backgroundColor: 'rgba(56, 189, 248, 0.25)' },
   actionOptionText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', flexShrink: 1 },
   cancelOption: { justifyContent: 'center' },
   hiddenList: { maxHeight: 300 },
@@ -419,14 +412,6 @@ const styles = StyleSheet.create({
       } as any,
     }),
   },
-  playButtonFocused: {
-    transform: [{ scale: 1.05 }],
-    ...Platform.select({
-      web: {
-        boxShadow: '0 0 20px rgba(56, 189, 248, 0.5)',
-      } as any,
-    }),
-  },
   playButtonText: {
     fontSize: 16,
     fontWeight: '700',
@@ -457,9 +442,6 @@ const styles = StyleSheet.create({
         transition: 'all 0.15s ease',
       } as any,
     }),
-  },
-  showCardSelected: {
-    backgroundColor: 'rgba(56, 189, 248, 0.12)',
   },
   cardHeader: {
     flexDirection: 'row',

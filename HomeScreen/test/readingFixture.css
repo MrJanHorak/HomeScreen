@@ -1,2 +1,10 @@
 @font-face {font-family: OpenDyslexic; src: url('../assets/fonts/OpenDyslexic-Regular.otf');}
 @font-face {font-family: OpenDyslexicBold; src: url('../assets/fonts/OpenDyslexic-Bold.otf');}
+@font-face {font-family: Nunito; src: url('../assets/fonts/Nunito-Regular.ttf');}
+@font-face {font-family: NunitoBold; src: url('../assets/fonts/Nunito-Bold.ttf');}
+@font-face {font-family: Lora; src: url('../assets/fonts/Lora-Regular.ttf');}
+@font-face {font-family: LoraBold; src: url('../assets/fonts/Lora-Bold.ttf');}
+@font-face {font-family: SpaceGrotesk; src: url('../assets/fonts/SpaceGrotesk-Regular.ttf');}
+@font-face {font-family: SpaceGroteskBold; src: url('../assets/fonts/SpaceGrotesk-Bold.ttf');}
+@font-face {font-family: Fredoka; src: url('../assets/fonts/Fredoka-Regular.ttf');}
+@font-face {font-family: FredokaBold; src: url('../assets/fonts/Fredoka-Bold.ttf');}

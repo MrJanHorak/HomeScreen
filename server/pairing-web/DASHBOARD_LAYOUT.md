@@ -77,6 +77,32 @@ RGBA generation, and estimated-composite text contrast share
 surface, leaving text/artwork unaffected. The TV scopes foreground theme colors
 to the card; actual contrast at low opacity depends on the background photograph.
 
+The ready-made layouts live in [`layouts.ts`](../functions/src/utils/layouts.ts). A
+layout is either automatic rows or exact places on the grid, and it only sets which
+cards show and where. `applyLayout` always writes a `widgetLayout` plus its legacy
+projection, hides the other cards instead of removing them, and keeps every card's
+style. Movie night uses an existing poll or falls back to the schedule. Morning paper
+uses an existing feed or adds one starter feed. Nothing records which layout was
+chosen; `currentLayout` compares the arrangement.
+
+Layouts
+leave Activity out, because version 1 ships without it; the card stays available as a
+hidden choice, and layouts people already saved do not change. Wellness is parked
+there until Activity returns, and saved designs that name it still validate.
+
+Optional `appearance.look` holds decorative choices: `font`, `card` (glass, solid,
+outline, gradient or none), `radius` (0 to 32), `surface` (card color, used with the
+custom palette) and `blend` (second color of a solid background). `null` means the
+standard value. [`look.ts`](../functions/src/utils/look.ts) validates it and computes
+the shell colors for the TV and both previews. An older TV ignores `look`, and the API
+keeps the saved one when a client leaves it out. OpenDyslexic and reading colors
+always take priority over it, and a card with its own style keeps that style.
+
+Themes live in [`themes.ts`](../functions/src/utils/themes.ts). A theme is only a set of
+values for the palette, accent, background and `look`, so nothing records which one was
+chosen. To add one, add an entry there; `themes.test.js` checks that its text stays
+readable. New decorative fields go in `Look`, `DEFAULT_LOOK` and `FIELDS`.
+
 Optional `appearance.backgroundZoom` is a finite number in `[1,1.5]`, shared through
 [`photoFraming.ts`](../functions/src/utils/photoFraming.ts). Both clients normalize
 missing/invalid values to `1.05`; the API rejects invalid supplied values. Legacy
@@ -144,9 +170,10 @@ viewport and keeps the selected tile fully visible, including the first/last app
 
 TV colors/backgrounds and ambient settings preserve the grid. TV row arrangement
 controls are disabled while it is active and point users to the companion QR.
-Choosing a TV preset or restoring defaults explicitly switches back to rows.
-Choosing a companion starting preset resets the current arrangement while
-preserving the selected rows/free-layout mode.
+Choosing a row layout or restoring defaults switches back to rows; the other
+ready-made layouts use the grid.
+The companion's **Ready-made layouts** use the same definitions, work with every design,
+and edit the draft, so Undo restores the previous arrangement.
 
 ## API and concurrent edits
 
