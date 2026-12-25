@@ -1,6 +1,6 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {READY_LAYOUTS, rowLayoutCards, applyLayout, currentLayout, withoutActivity} = require('../lib/utils/layouts');
+const {READY_LAYOUTS, rowLayoutCards, applyLayout, currentLayout, withoutActivity, guestLayout, connectedLayout} = require('../lib/utils/layouts');
 const {validAppearance} = require('../lib/userAppearance');
 const {applyTheme} = require('../lib/utils/themes');
 const {DEFAULT_READING} = require('../lib/utils/reading');
@@ -87,4 +87,19 @@ test('a design showing only Activity falls back to a full dashboard', () => {
   const only = {...own, widgetLayout: {...own.widgetLayout, widgets: own.widgetLayout.widgets.map((widget) => ({...widget, visible: widget.kind === 'activity'}))}};
   const next = withoutActivity(only);
   assert.equal(currentLayout(next), 'balanced'); assert.ok(validAppearance(next));
+});
+test('a TV without an account starts with cards that work at once', () => {
+  const start = guestLayout(legacy);
+  assert.deepEqual(shown(start), ['feed', 'media', 'weather']); assert.ok(validAppearance(start));
+  assert.equal(start.palette, legacy.palette); assert.equal(currentLayout(start), null);
+});
+test('connecting brings in the calendar only while the starting layout is untouched', () => {
+  const start = guestLayout(legacy);
+  const news = {...start, palette: 'forest', widgetLayout: {...start.widgetLayout, widgets: start.widgetLayout.widgets.map((widget) => widget.kind === 'feed' ? {...widget, feed: {...widget.feed, title: 'My news'}} : widget)}};
+  const next = connectedLayout(news);
+  assert.equal(currentLayout(next), 'paper'); assert.equal(next.palette, 'forest'); assert.ok(validAppearance(next));
+  assert.equal(next.widgetLayout.widgets.find((widget) => widget.kind === 'feed').feed.title, 'My news');
+  for (const kept of [applyLayout(start, 'side'), own, legacy]) assert.equal(connectedLayout(kept), kept);
+  const moved = structuredClone(start); moved.widgetLayout.grid.items[1].width = 4;
+  assert.equal(connectedLayout(moved), moved);
 });
