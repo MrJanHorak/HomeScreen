@@ -183,7 +183,9 @@ before uninstalling an app and clearing its local data.
 
 ### Pair a TV
 
-When signed out, the TV shows a six-character code and QR link. Open the link on a phone or computer, sign in with Google, and approve the matching code. The TV polls with a separate private secret and signs in when pairing succeeds.
+A new TV opens straight to a dashboard that needs no account: headlines, weather for the city named by the TV's time zone, Continue Watching and installed apps. Its settings stay on the TV and it calls only the public `guestContent` endpoint. Cards that need an account ask the person to connect a phone, and **Connect a phone** in the header or Settings starts pairing. Connecting keeps the colors, fonts, cities and favorite apps chosen on the TV; an untouched starting layout becomes **Morning paper**, which adds the calendar, tasks and meals. A design the account already has takes priority. Run `npx vite --config test/guest.vite.config.mjs` and `npm run test:guest` to check this with the real app and stand-in servers.
+
+While connecting, the TV shows a six-character code and QR link. Open the link on a phone or computer, sign in with Google, and approve the matching code. The TV polls with a separate private secret and signs in when pairing succeeds.
 
 To return to the companion after pairing, open **Settings → Companion site**. Its permanent QR and readable address open Dashboard Studio, where the owner can change appearance and manage linked TVs. The QR contains no sign-in credentials. Newly paired TV sessions can be named and removed individually from the site; older sessions need one re-pair to appear in the managed list. **Settings → Device** displays the saved TV name.
 

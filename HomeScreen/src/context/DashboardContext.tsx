@@ -22,11 +22,13 @@ import type {
 import type { UserPreferences } from '../../../shared/src/types';
 import {
   fetchDashboardSummary,
+  fetchGuestWeather,
   fetchLocationWeather,
   executeTVAction,
 } from '../services/api';
 import { getUserPreferences, saveUserPreferences } from '../services/api';
 import { useAuth } from './AuthContext';
+import { guestLocations, guestSummary } from '../services/guestProfile';
 import { useRegion } from './RegionContext';
 import { localizeActivity, localizeEvents, localizeWeather } from '../helpers/regionFormat';
 import { loadDashboardCache, saveDashboardCache } from '../services/dashboardCache';
@@ -42,6 +44,8 @@ import {
 } from '../services/weatherLocationService';
 
 interface DashboardContextValue {
+  /** Set while this TV has no account; calls it to start connecting one. */
+  connect?: () => void;
   sources?: DashboardSources;
   canCompleteTasks: boolean;
   weather: ExtendedWeather | null;
@@ -77,8 +81,9 @@ function keepIfUnchanged<T>(previous: T, next: T): T {
 }
 
 export function DashboardProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
-  const uid = user?.uid || '';
+  const { guest, profileId, connect } = useAuth();
+  const uid = profileId || '';
+  const startLocations = useMemo(() => guest ? guestLocations() : DEFAULT_LOCATIONS, [guest]);
   const { format } = useRegion();
   const [weatherByLocation, setWeatherByLocation] = useState<
     Record<string, Weather>
@@ -101,9 +106,9 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
   // Multi-location state
   const [savedLocations, setSavedLocations] =
-    useState<SavedLocation[]>(DEFAULT_LOCATIONS);
+    useState<SavedLocation[]>(startLocations);
   const [activeLocation, setActiveLocationState] = useState<SavedLocation>(
-    DEFAULT_LOCATIONS[0],
+    startLocations[0],
   );
   const locationsRef = useRef(savedLocations);
   locationsRef.current = savedLocations;
@@ -123,8 +128,8 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     ready: boolean;
   }>({
     value: {
-      savedLocations: DEFAULT_LOCATIONS,
-      activeLocationId: DEFAULT_LOCATIONS[0].id,
+      savedLocations: startLocations,
+      activeLocationId: startLocations[0].id,
       stepGoal: 10000,
       distanceGoal: 8,
     },
@@ -143,19 +148,25 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       ready: false,
     };
     preferenceState.current = state;
-    setSavedLocations(DEFAULT_LOCATIONS);
+    setSavedLocations(startLocations);
     setWeatherByLocation({});
-    setActiveLocationState(DEFAULT_LOCATIONS[0]);
+    setActiveLocationState(startLocations[0]);
     setLocationError(null);
     if (!uid) return;
-    const local = loadStoredLocations(uid);
+    const local = loadStoredLocations(uid, startLocations);
     void local.then(({ locations, activeId }) => {
       if (!mounted || state.ready) return;
       setSavedLocations(locations);
       setActiveLocationState(
         locations.find((loc) => loc.id === activeId) || locations[0],
       );
+      if (!guest) return;
+      state.value = {...state.value, savedLocations: locations, activeLocationId: activeId};
+      state.ready = true;
+      // Saved even when untouched, so connecting an account keeps the city.
+      void persistLocations(locations, activeId, uid);
     });
+    if (guest) return () => { mounted = false; };
     const sync = async () => {
       if (state.busy) return;
       state.busy = true;
@@ -208,7 +219,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       mounted = false;
       clearInterval(timer);
     };
-  }, [uid]);
+  }, [uid, guest, startLocations]);
 
   const saveLocations = useCallback(
     async (locations: SavedLocation[], activeId: string) => {
@@ -224,7 +235,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
           savedLocations: locations,
           activeLocationId: activeId,
         };
-        const revision = await saveUserPreferences(value, state.revision);
+        const revision = guest ? 0 : await saveUserPreferences(value, state.revision);
         if (preferenceState.current !== state) return false;
         state.value = value;
         state.revision = revision;
@@ -247,7 +258,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         state.busy = false;
       }
     },
-    [uid],
+    [uid, guest],
   );
 
   const applySummary = useCallback((data: DashboardSummaryResponse, cached: boolean) => {
@@ -290,14 +301,18 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     markStartup('dashboard-effect');
     const session = createDashboardSession({
       restore: () => loadDashboardCache(uid),
-      fetch: fetchDashboardSummary,
+      fetch: guest ? async (signal) => {
+        const {locations} = await loadStoredLocations(uid, startLocations);
+        const home = locations.find((location) => location.isDefault) || locations[0];
+        return guestSummary(await fetchGuestWeather(home.query, signal), locations);
+      } : fetchDashboardSummary,
       save: (data) => saveDashboardCache(uid, data),
       apply: applySummary,
       failed: (err) => {
         setIsLive(false);
         const previous = summaryRef.current;
         const failedSource = (name: keyof DashboardSources) => {
-          const source = previous?.sources?.[name];
+          const source = guest ? {status: 'not_connected' as const} : previous?.sources?.[name];
           return source?.status === 'not_connected' ? source : {
             status: 'unavailable' as const,
             updatedAt: source ? source.updatedAt : previous?.updatedAt,
@@ -318,7 +333,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       sessionRef.current = null;
       appState.remove();
     };
-  }, [uid, applySummary]);
+  }, [uid, guest, startLocations, applySummary]);
 
   const canCompleteTasks = isLive && !isCached && (!sources || sources.tasks.status === 'ok');
   const completeTask = useCallback(
@@ -432,7 +447,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     const request = (async () => {
       let result: Weather;
       try {
-        result = await fetchLocationWeather(loc.query);
+        result = await (guest ? fetchGuestWeather : fetchLocationWeather)(loc.query);
       } catch (error) {
         console.warn(`Weather unavailable for ${loc.query}:`, error);
         result = {temp: '--', condition: 'Unavailable'};
@@ -447,7 +462,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     weatherRequests.current.set(requestKey, request);
     void request.finally(() => weatherRequests.current.delete(requestKey));
     return request;
-  }, [uid]);
+  }, [uid, guest]);
 
   // Prefetch every secondary city. Tab selection does not start another request.
   const secondaryWeatherKey = JSON.stringify(savedLocations.filter((loc) => loc.id !== defaultLocation.id)
@@ -486,6 +501,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   return (
     <DashboardContext.Provider
       value={{
+        connect: guest ? connect : undefined,
         sources,
         canCompleteTasks,
         weather: currentActiveWeather,

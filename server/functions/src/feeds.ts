@@ -1,7 +1,7 @@
 import {onRequest, Request} from "firebase-functions/v2/https";
 import type {Response} from "express";
 import {createHash, randomBytes} from "node:crypto";
-import {Timestamp} from "firebase-admin/firestore";
+import {DocumentReference, Timestamp, Transaction} from "firebase-admin/firestore";
 import {db, runUserTransaction, recordUserQuota} from "./utils/db";
 import {authenticatedIdentity} from "./utils/requestAuth";
 import {normalizeFeedUrl} from "./utils/feedConfig";
@@ -10,11 +10,31 @@ import {downloadFeed, parseFeed} from "./services/feedService";
 import {logSafeError} from "./utils/safeLog";
 
 const FRESH_MS = 15 * 60000;
+const cacheId = (url: string) => createHash("sha256").update(url).digest("hex");
+
+/** One account's saved copy of a feed. */
+export function cachedFeed(uid: string, url: string): Promise<FeedResult> {
+  return leasedFeed(url, db.collection("users").doc(uid).collection("feedCache").doc(cacheId(url)), {
+    transact: (action) => runUserTransaction(uid, action),
+    mayDownload: () => recordUserQuota(uid, "feed_downloads", 60, 3600000),
+  });
+}
+/** A built-in feed shared by every TV without an account. Pass only catalog addresses, which keeps this cache small. */
+export function sharedFeed(url: string): Promise<FeedResult> {
+  return leasedFeed(url, db.collection("guest_feed_cache").doc(cacheId(url)), {
+    transact: (action) => db.runTransaction(action),
+    mayDownload: async () => true,
+  });
+}
+
+interface FeedStore {
+  transact: <T>(action: (tx: Transaction) => Promise<T>) => Promise<T>;
+  mayDownload: () => Promise<boolean>;
+}
 /** A transactional lease prevents parallel TVs and previews from multiplying downloads. */
-export async function cachedFeed(uid: string, url: string): Promise<FeedResult> {
-  const ref = db.collection("users").doc(uid).collection("feedCache").doc(createHash("sha256").update(url).digest("hex"));
+async function leasedFeed(url: string, ref: DocumentReference, {transact, mayDownload}: FeedStore): Promise<FeedResult> {
   const token = randomBytes(16).toString("hex"); const now = Date.now();
-  const lease = await runUserTransaction(uid, async (tx) => {
+  const lease = await transact(async (tx) => {
     const saved = (await tx.get(ref)).data();
     if (saved && (saved.nextFetchAtMs > now || saved.leaseUntilMs > now)) return {saved, acquired: false};
     tx.set(ref, {leaseToken: token, leaseUntilMs: now + 15000, expiresAt: Timestamp.fromMillis(now + 7 * 86400000)}, {merge: true});
@@ -27,14 +47,14 @@ export async function cachedFeed(uid: string, url: string): Promise<FeedResult> 
   }
   let result: FeedResult;
   try {
-    if (!await recordUserQuota(uid, "feed_downloads", 60, 3600000)) throw new Error("Feed download limit reached.");
+    if (!await mayDownload()) throw new Error("Feed download limit reached.");
     const downloaded = await downloadFeed(url);
     result = {url, ...parseFeed(downloaded.xml, downloaded.url), updatedAtMs: Date.now(), stale: false, error: null};
   } catch {
     result = old ? {...old, stale: true, error: "Could not refresh this feed. Showing saved stories."} :
       {url, title: "Feed", articles: [], updatedAtMs: 0, stale: true, error: "Could not read this feed. Check the RSS or Atom URL and try again later."};
   }
-  await runUserTransaction(uid, async (tx) => {
+  await transact(async (tx) => {
     const saved = (await tx.get(ref)).data();
     if (saved?.leaseToken === token) tx.set(ref, {result, nextFetchAtMs: Date.now() + (result.stale ? 60000 : FRESH_MS), leaseUntilMs: 0}, {merge: true});
   });

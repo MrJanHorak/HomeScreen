@@ -3,7 +3,9 @@ import Text from '../shared/ReadingText';
 import React, { useRef, useState } from 'react';
 import {View, StyleSheet, ScrollView, Platform, useWindowDimensions} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../theme/ThemeContext';
+import ConnectPrompt from './shared/ConnectPrompt';
 import {ACTIVITY_ENABLED} from '../../config/features';
 import ThemeSettings from './appearance/ThemeSettings';
 import ReadingSettings from './appearance/ReadingSettings';
@@ -58,12 +60,19 @@ const SECTIONS: {
 // Everything under People is about sharing activity.
 const AVAILABLE_SECTIONS = SECTIONS.filter((item) => ACTIVITY_ENABLED || item.id !== 'people');
 
+const ACCOUNT_SECTIONS: SettingsSection[] = ['people', 'polls', 'meals'];
+
 export default function SettingsDetailView({
   onPreviewAmbient = () => {},
 }: {
   onPreviewAmbient?: () => void;
 }) {
   const theme = useTheme();
+  const { guest } = useAuth();
+  const sections = guest
+    ? AVAILABLE_SECTIONS.filter((item) => !ACCOUNT_SECTIONS.includes(item.id))
+      .map((item) => item.id === 'companion' ? { ...item, label: 'Connect a phone' } : item)
+    : AVAILABLE_SECTIONS;
   const {height} = useWindowDimensions();
   const compact = height < 700;
   const [section, setSection] = useState<SettingsSection>('themes');
@@ -85,7 +94,7 @@ export default function SettingsDetailView({
         accessibilityRole='tablist' accessibilityLabel='Settings sections' showsVerticalScrollIndicator
         onLayout={({nativeEvent: {layout}}) => {menuHeight.current = layout.height;}}
         onScroll={({nativeEvent}) => {menuOffset.current = nativeEvent.contentOffset.y;}} scrollEventThrottle={16}>
-        {AVAILABLE_SECTIONS.filter(
+        {sections.filter(
           (item) => Platform.OS === 'android' || item.id !== 'apps',
         ).map((item) => {
           const active = section === item.id;
@@ -145,7 +154,7 @@ export default function SettingsDetailView({
         style={[styles.content, section === 'cards' && styles.hiddenSection]}
         contentContainerStyle={styles.contentInner}
         showsVerticalScrollIndicator
-        accessibilityLabel={`${AVAILABLE_SECTIONS.find((item) => item.id === section)?.label} options`}
+        accessibilityLabel={`${sections.find((item) => item.id === section)?.label} options`}
       >
         {(section === 'colors' ||
           section === 'background' ||
@@ -156,7 +165,9 @@ export default function SettingsDetailView({
         {section === 'ambient' && (
           <AmbientSettings onPreview={onPreviewAmbient} />
         )}
-        {section === 'companion' && <CompanionSiteSettings />}
+        {section === 'companion' && (guest
+          ? <ConnectPrompt title='Do more from your phone' text='Connect a phone to add your calendar, tasks, meals, polls and Google Photos, and to arrange this screen from your phone or computer. You sign in with Google there, never on the TV. What you set up here stays.' />
+          : <CompanionSiteSettings />)}
         {section === 'people' && <PeopleSettings />}
         {section === 'polls' && <PollSettings />}
         {section === 'meals' && <MealConnectionSettings />}

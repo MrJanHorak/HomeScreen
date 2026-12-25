@@ -16,7 +16,8 @@ const saved = {...initial, palette: 'forest', widgetLayout: savedGrid, ...legacy
 let remote = initial;
 const state = {writes: [] as DashboardAppearance[], failLayouts: false, failPollCreate: false, losePollResponse: false, pollCreates: [] as {requestId: string; definition: {question: string}}[]};
 Object.assign(window, {settingsFixture: state});
-export const useAuth = () => ({user: {uid: 'settings-owner'}});
+const guest = new URLSearchParams(location.search).has('guest');
+export const useAuth = () => ({guest, profileId: guest ? 'guest' : 'settings-owner', connect: () => undefined});
 export const usePolls = () => ({rounds: {[roundId]: {id: roundId, question: 'Movie night?'}}});
 export const getUserAppearance = async () => ({appearance: remote, seededFromWeb: true, updatedAtMs: 1});
 export const saveUserAppearance = async (appearance: DashboardAppearance) => {remote = appearance; state.writes.push(appearance);};

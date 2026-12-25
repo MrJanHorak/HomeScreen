@@ -5,7 +5,7 @@ import {useAuth} from '../../../context/AuthContext';
 import {getSavedDashboardLayouts} from '../../../services/api';
 import {useAppearance, useTheme} from '../../../theme/ThemeContext';
 import {normalizeAppearance} from '../../../theme/appearance';
-import {applyLayout, currentLayout, READY_LAYOUTS} from '../../../../../server/functions/src/utils/layouts';
+import {applyLayout, currentLayout, guestLayout, isGuestLayout, READY_LAYOUTS} from '../../../../../server/functions/src/utils/layouts';
 import type {ReadyLayoutId} from '../../../../../server/functions/src/utils/layouts';
 import type {SavedDesign} from '../../../../../server/functions/src/utils/appearanceLibrary';
 import Option from './AppearanceOption';
@@ -14,7 +14,7 @@ import {styles} from './appearanceStyles';
 
 export default function SavedLayoutSettings() {
   const theme = useTheme();
-  const {user} = useAuth();
+  const {guest, profileId} = useAuth();
   const {appearance, ready, selectLayout, ownLayout, restoreOwnLayout, applySavedLayout} = useAppearance();
   const [designs, setDesigns] = useState<SavedDesign[]>([]);
   const [loading, setLoading] = useState(true);
@@ -23,18 +23,23 @@ export default function SavedLayoutSettings() {
   useEffect(() => {
     let active = true;
     setDesigns([]); setError(''); setLoading(true);
-    if (!ready) return () => {active = false;};
+    if (!ready || guest) return () => {active = false;};
     void getSavedDashboardLayouts().then((next) => {if (active) setDesigns(next);})
       .catch((failure) => {if (active) setError(failure instanceof Error ? failure.message : 'Could not load saved layouts.');})
       .finally(() => {if (active) setLoading(false);});
     return () => {active = false;};
-  }, [ready, user?.uid, refresh]);
+  }, [ready, guest, profileId, refresh]);
   const active = currentLayout(appearance);
+  const start = guest ? guestLayout(appearance) : null;
+  const atStart = Boolean(start) && isGuestLayout(appearance);
   const copy = {color: theme.colors.textSecondary};
   return <>
     <Text style={[styles.description, copy]}>Moves your cards without changing colors, fonts or photos. Cards a layout leaves out are hidden, and you can show them again in Cards. Morning paper adds a headlines card if you have none; change its source there too.</Text>
     <View style={styles.options}>
-      {ownLayout && <Option label='My arrangement' subtitle='The way you placed your cards. Kept here until the app restarts'
+      {start && <Option label='Starting layout' subtitle='Headlines, weather and what you were watching'
+        preview={<LayoutPreview cards={start.cards} appearance={start}/>}
+        selected={atStart} disabled={!ready} onPress={() => applySavedLayout(start)}/>}
+      {ownLayout && !(atStart || start && isGuestLayout({...appearance, ...ownLayout})) && <Option label='My arrangement' subtitle='The way you placed your cards. Kept here until the app restarts'
         preview={<LayoutPreview cards={ownLayout.cards} appearance={{...appearance, ...ownLayout}}/>}
         selected={!active} disabled={!ready} onPress={restoreOwnLayout}/>}
       {(Object.keys(READY_LAYOUTS) as ReadyLayoutId[]).map((id) => {
@@ -44,6 +49,7 @@ export default function SavedLayoutSettings() {
           selected={active === id} disabled={!ready} onPress={() => selectLayout(id)}/>;
       })}
     </View>
+    {!guest && <>
     <Text style={[styles.heading, {color: theme.colors.textPrimary}]}>Saved companion layouts</Text>
     <Text style={[styles.description, copy]}>Saved designs from Dashboard Studio. Selecting one applies its cards, placement, colors, and background to your linked TVs.</Text>
     <View style={styles.options}>
@@ -61,5 +67,6 @@ export default function SavedLayoutSettings() {
     {!loading && !error && !designs.length && <Text style={[styles.description, copy]}>No saved layouts yet. Use Save design on the companion site to add one.</Text>}
     {error && <Text accessibilityRole='alert' style={[styles.description, copy]}>{error}</Text>}
     <Option label='Refresh saved layouts' disabled={!ready || loading} onPress={() => setRefresh((value) => value + 1)}/>
+    </>}
   </>;
 }

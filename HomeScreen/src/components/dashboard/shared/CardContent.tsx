@@ -25,6 +25,8 @@ export interface CardContentProps extends CardDimensions {
   artHeight?: number;
   artLeading?: boolean;
   presentation?: CardPresentation;
+  /** What Select does, when it is not opening details. */
+  hint?: string;
 }
 
 /** Fit actual content before decorations or the details hint. */
@@ -43,6 +45,7 @@ export default function CardContent({
   artHeight = 0,
   artLeading = false,
   presentation = 'standard',
+  hint,
 }: CardContentProps) {
   const theme = useTheme();
   const scale = useCompactTVLayout() ? 1 : 1.4;
@@ -137,7 +140,7 @@ export default function CardContent({
       </View>
       {plan.footer && (
         <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
-          <CardDetailsHint scale={scale} hiddenCount={hidden} />
+          <CardDetailsHint scale={scale} hiddenCount={hidden} label={hint} />
         </View>
       )}
     </View>

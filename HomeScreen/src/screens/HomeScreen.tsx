@@ -21,7 +21,7 @@ import DashboardFocusFrame from '../navigation/DashboardFocusFrame';
 import {dashboardSourceNotice} from '../services/dashboardSourceNotice';
 
 function HomeScreenContent() {
-  const { error, lastUpdated, isCached, sources } = useDashboard();
+  const { connect, error, lastUpdated, isCached, sources } = useDashboard();
   const savedData = lastUpdated ? `Last updated ${new Date(lastUpdated).toLocaleString()}` : '';
   const providerNotice = [
     sources?.calendar.status === 'unavailable' ? dashboardSourceNotice('Calendar', sources.calendar) : null,
@@ -55,7 +55,7 @@ function HomeScreenContent() {
     <View style={styles.container}>
       <ScreenFocusRestorer active={activeModal === null && !ambient.active}/>
       <DashboardFocusFrame hidden={ambient.active} style={styles.container}>
-        <HeaderBar onOpenSettings={() => setActiveModal('settings')} />
+        <HeaderBar onOpenSettings={() => setActiveModal('settings')} onConnect={connect} />
 
         <DashboardLayout cards={appearance.cards} grid={appearance.grid} widgetLayout={appearance.widgetLayout} onOpen={setActiveModal} />
 

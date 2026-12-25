@@ -22,13 +22,13 @@ for (const [name, file] of Object.entries({AuthContext:'context/AuthContext.tsx'
   }).outputText;
 }
 
-async function fixture(t) {
+async function fixture(t, {atGuest=false}={}) {
   const page=await browser.newPage(); t.after(()=>page.close());
   const errors=[]; page.on('pageerror',error=>errors.push(error.message));
   await page.setContent('<div id="root"></div>');
   await page.evaluate(({modules})=>{
     const loaded={}, aliases={'../services/firebase':'firebase', '../services/api':'api',
-      '../services/localUserData':'localData', '../services/startupTiming':'startup',
+      '../services/localUserData':'localData','../services/guestProfile':'guestProfile', '../services/startupTiming':'startup',
       '../context/AuthContext':'AuthContext','../theme/ThemeContext':'theme',
       '../components/shared/ReadingText':'text','../components/shared/NarratedPressable':'pressable'};
     function load(name) {
@@ -61,20 +61,24 @@ async function fixture(t) {
     loaded.text={exports:{__esModule:true,default:({children})=>React.createElement('span',null,children)}};
     loaded.pressable={exports:{__esModule:true,default:({children,onPress,accessibilityLabel})=>React.createElement('button',{'aria-label':accessibilityLabel,onClick:onPress},children)}};
     loaded['react-native-qrcode-svg']={exports:{__esModule:true,default:()=>React.createElement('div',{'data-qr':'visible'})}};
-    loaded['firebase/auth']={exports:{onAuthStateChanged:(_auth,fn)=>{queueMicrotask(()=>fn(null));return ()=>{};},
-      signInWithCustomToken:async()=>{},signOut:async()=>{}}};
+    loaded['firebase/auth']={exports:{onAuthStateChanged:(_auth,fn)=>{window.setUser=u=>{loaded.firebase.exports.auth.currentUser=u;fn(u);};queueMicrotask(()=>fn(null));return ()=>{};},
+      signInWithCustomToken:async()=>{window.setUser({uid:'owner'});},signOut:async()=>{}}};
     loaded.firebase={exports:{auth:{currentUser:null}}};
     loaded.api={exports:{requestDevicePairing:signal=>{window.calls++;window.signals.push(signal);if(!window.online)return Promise.reject(new Error('RAW_NETWORK_FAILURE'));
       if(window.hold)return new Promise(resolve=>{window.pendingResolve=()=>resolve({...pair,code:'LATE01'});});return Promise.resolve(pair);},
-      pollDevicePairing:async()=>({status:'pending'}),disconnectCurrentDevice:async()=>{}}};
+      pollDevicePairing:async()=>window.approved?{status:'authorized',customToken:'token'}:{status:'pending'},disconnectCurrentDevice:async()=>{}}};
     loaded.localData={exports:{clearLocalUserData:async()=>{}}};loaded.startup={exports:{markStartup:()=>{}}};
+    window.adopted=[];loaded.guestProfile={exports:{GUEST_PROFILE:'guest',adoptGuestData:async uid=>{window.adopted.push(uid);}}};
     loaded.theme={exports:{useTheme:()=>({colors:{textPrimary:'#fff',textSecondary:'#ddd',accent:'#aaa',focusRing:'#fff',glassSurface:'#111'}})}};
     const {AuthProvider,useAuth}=load('AuthContext'), Screen=load('PairingScreen').default;
-    function Probe(){const value=useAuth();window.pairingState=value;return React.createElement(Screen);}
+    function Probe(){const value=useAuth();window.pairingState=value;(window.profiles||=[]).push(value.profileId);return value.profileId?React.createElement('main',null,value.profileId):React.createElement(Screen);}
     const root=load('react-dom/client').createRoot(document.getElementById('root'));
     window.unmountPairing=()=>root.render(null);
     root.render(React.createElement(AuthProvider,null,React.createElement(Probe)));
   },{modules});
+  await page.waitForFunction(()=>window.pairingState?.guest,null,{timeout:5000});
+  if (atGuest) return {page,errors};
+  await page.evaluate(()=>window.pairingState.connect());
   try {await page.waitForFunction(()=>window.pairingState?.pairingError,null,{timeout:5000});}
   catch (error) {throw new Error(`Pairing fixture failed: ${errors.join('; ') || error.message}`);}
   return {page,errors};
@@ -139,5 +143,41 @@ test('unmount aborts a pending request without starting a polling timer',async(t
   await page.evaluate(()=>window.pendingResolve()); await page.waitForTimeout(100);
   assert.equal(await page.evaluate(()=>window.retryTimers()),0);
   assert.equal(await page.evaluate(()=>window.pollTimers()),0);
+  assert.deepEqual(errors,[]);
+});
+
+test('a TV without an account asks for no code until someone connects, and Back leaves pairing cleanly',async(t)=>{
+  const {page,errors}=await fixture(t,{atGuest:true});
+  await page.evaluate(()=>{window.online=true;}); await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(()=>window.calls),0);
+  assert.equal(await page.locator('main').innerText(),'guest');
+  await page.evaluate(()=>window.pairingState.connect());
+  await page.waitForFunction(()=>window.pairingState?.pairing?.code==='TEST42');
+  await page.getByRole('button',{name:'Use this TV without an account'}).click();
+  await page.waitForFunction(()=>window.pairingState?.guest);
+  assert.deepEqual(await page.evaluate(()=>[window.pollTimers(),window.retryTimers(),window.pairingState.pairing]),[0,0,null]);
+  await page.evaluate(()=>{window.hold=true;window.pairingState.connect();});
+  await page.waitForFunction(()=>typeof window.pendingResolve==='function');
+  await page.evaluate(()=>window.pairingState.cancelConnect());
+  await page.evaluate(()=>window.pendingResolve()); await page.waitForTimeout(100);
+  assert.deepEqual(await page.evaluate(()=>[window.pairingState.guest,window.pairingState.pairing,window.pairingState.pairingError,window.pollTimers()]),[true,null,null,0]);
+  await page.evaluate(()=>{window.hold=false;window.pairingState.connect();});
+  await page.waitForFunction(()=>window.pairingState?.pairing?.code==='TEST42');
+  assert.deepEqual(errors,[]);
+});
+
+test('connecting keeps the settings made on the TV, and a session that ends returns to pairing',async(t)=>{
+  const {page,errors}=await fixture(t,{atGuest:true});
+  await page.evaluate(()=>{window.online=true;window.approved=true;window.pairingState.connect();});
+  await page.waitForFunction(()=>window.pairingState?.profileId==='owner',null,{timeout:8000});
+  assert.deepEqual(await page.evaluate(()=>window.adopted),['owner']);
+  assert.deepEqual(await page.evaluate(()=>window.profiles.filter((id,i,all)=>id!==all[i-1])),[null,'guest',null,'owner']);
+  await page.evaluate(()=>{window.approved=false;window.setUser(null);});
+  await page.waitForFunction(()=>window.pairingState?.pairing?.code==='TEST42');
+  assert.equal(await page.evaluate(()=>window.pairingState.guest),false);
+  assert.equal(await page.getByRole('button',{name:'Use this TV without an account'}).count(),1);
+  await page.evaluate(()=>window.setUser({uid:'other'}));
+  await page.waitForFunction(()=>window.pairingState?.profileId==='other');
+  assert.deepEqual(await page.evaluate(()=>window.adopted),['owner'],'Only a pairing started here hands over settings');
   assert.deepEqual(errors,[]);
 });

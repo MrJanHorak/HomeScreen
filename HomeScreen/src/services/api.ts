@@ -17,6 +17,20 @@ export async function fetchFeeds(urls: string[], signal?: AbortSignal): Promise<
   return authenticatedRequest('feeds', 'Could not refresh feeds', {method: 'POST', body: JSON.stringify({urls}), signal});
 }
 
+/** Weather and built-in headlines need no account. No identity is sent. */
+async function guestRequest<T>(query: string, errorMessage: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${DEFAULT_API_URL}/guestContent${query}`, {
+    ...options, redirect: 'error', headers: {'Content-Type': 'application/json'},
+  });
+  return readJsonResponse<T>(response, errorMessage);
+}
+export async function fetchGuestWeather(city: string, signal?: AbortSignal): Promise<Weather> {
+  return guestRequest(`?city=${encodeURIComponent(city)}`, 'Weather lookup failed', {signal});
+}
+export async function fetchGuestFeeds(urls: string[], signal?: AbortSignal): Promise<FeedResponse> {
+  return guestRequest('', 'Could not refresh feeds', {method: 'POST', body: JSON.stringify({urls}), signal});
+}
+
 export async function getSavedDashboardLayouts(): Promise<SavedDesign[]> {
   const result = await authenticatedRequest<{designs: SavedDesign[]}>('appearanceStudio?designs=1', 'Could not load saved layouts');
   if (!Array.isArray(result.designs) || result.designs.length > 20 || !result.designs.every((design) =>

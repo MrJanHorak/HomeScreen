@@ -1,7 +1,7 @@
 import type {CardStyles} from "./cardStyle";
 import {DASHBOARD_CARD_IDS} from "./dashboardLayout";
 import type {DashboardCardId, DashboardGridLayout} from "./dashboardLayout";
-import {FEED_PRESETS} from "./feedConfig";
+import {FEED_CATALOG, FEED_PRESETS} from "./feedConfig";
 import {legacyWidgetProjection, validWidgetLayout, widgetsFromLegacy} from "./widgets";
 import type {Widget, WidgetGrid, WidgetLayout} from "./widgets";
 
@@ -80,8 +80,9 @@ function widgetFor(slot: Slot, widgets: Widget[]): Widget {
 
 /** Rearrange the cards. Cards the layout leaves out are hidden, never removed, and keep their own style. */
 export function applyLayout<T extends Arranged>(appearance: T, id: ReadyLayoutId): T {
-  const ready: ReadyLayout = READY_LAYOUTS[id];
-  const {widgets} = widgetsOf(appearance);
+  return arrange(appearance, READY_LAYOUTS[id], widgetsOf(appearance).widgets);
+}
+function arrange<T extends Arranged>(appearance: T, ready: Pick<ReadyLayout, "rows" | "grid">, widgets: Widget[]): T {
   let shown: Widget[];
   let grid: WidgetGrid | null = null;
   if (ready.grid) {
@@ -96,6 +97,22 @@ export function applyLayout<T extends Arranged>(appearance: T, id: ReadyLayoutId
   ]};
   if (!validWidgetLayout(widgetLayout)) return appearance;
   return {...appearance, layout: ready.rows || "custom", widgetLayout, ...legacyWidgetProjection(widgetLayout)};
+}
+
+/** Every card on a TV without an account works at once: no calendar, tasks or meals to connect first. */
+const GUEST_GRID: readonly Placement[] = [["feed", 0, 0, 7, 6], ["weather", 7, 0, 5, 3], ["media", 7, 3, 5, 3]];
+const GUEST_SOURCE = FEED_CATALOG.find(({title}) => title === "NASA News") || FEED_CATALOG[0];
+const GUEST_FEED: Widget = {...STARTER_FEED, feed: {url: GUEST_SOURCE.url, title: GUEST_SOURCE.title, itemCount: 5}};
+
+export function guestLayout<T extends Arranged>(appearance: T): T {
+  const {widgets} = widgetsOf(appearance);
+  return arrange(appearance, {grid: GUEST_GRID}, widgets.some((widget) => widget.kind === "feed") ? widgets : [...widgets, GUEST_FEED]);
+}
+export const isGuestLayout = (appearance: Arranged): boolean =>
+  arrangement(widgetsOf(appearance)) === arrangement(widgetsOf(guestLayout(appearance)));
+/** After connecting, an untouched starting layout keeps its headlines and gains the calendar, tasks and meals. One the person arranged stays theirs. */
+export function connectedLayout<T extends Arranged>(appearance: T): T {
+  return isGuestLayout(appearance) ? applyLayout(appearance, "paper") : appearance;
 }
 
 /** Which cards show and where, ignoring hidden cards and styling. */

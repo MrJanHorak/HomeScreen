@@ -28,12 +28,14 @@ import {
 } from '../services/api';
 import type { SelectedPhoto } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { adoptedGuestData } from '../services/guestProfile';
 import {ACTIVITY_ENABLED} from '../config/features';
 import {
   AmbientPreference,
   CardId,
   DashboardAppearance,
   DEFAULT_APPEARANCE,
+  GUEST_APPEARANCE,
   normalizeAppearance,
 } from './appearance';
 import {
@@ -79,8 +81,8 @@ const arrangementOf = ({layout, cards, grid, cardStyles, widgetLayout = null}: D
 const AppearanceContext = createContext<AppearanceContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
-  const uid = user?.uid ?? null;
+  const { guest, profileId: uid } = useAuth();
+  const initialAppearance = guest ? GUEST_APPEARANCE : DEFAULT_APPEARANCE;
   const [appearance, setAppearance] =
     useState<DashboardAppearance>(DEFAULT_APPEARANCE);
   const [fontsReady, fontError] = useReadingFonts(
@@ -103,7 +105,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const currentGeneration = ++generation.current;
     setHydratedFor(null);
     setOwnLayout(null);
-    setAppearance(DEFAULT_APPEARANCE);
+    setAppearance(initialAppearance);
     setPhotoDataUrl(null);
     setAmbientPhotos([]);
     photoRevision.current = -1;
@@ -113,7 +115,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         cancelled = true;
       };
     void (async () => {
-      let local = DEFAULT_APPEARANCE;
+      let local = initialAppearance;
       markStartup('appearance-read');
       try {
         const stored = await AsyncStorage.getItem(`@tv_appearance_v1:${uid}`);
@@ -129,13 +131,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       syncedJson.current = localJson;
       setAppearance(local);
       setHydratedFor(uid);
+      // Without an account there is nothing to sync; the TV's own copy is the design.
+      if (guest) return;
+      const adopted = adoptedGuestData(uid);
       try {
         const remote = await getUserAppearance();
         // A user may have edited settings while this startup request was pending.
         if (cancelled || pendingWrites.current || syncedJson.current !== localJson) return;
         if (remote.appearance) {
           if (
-            Platform.OS === 'web' &&
+            Platform.OS === 'web' && !adopted &&
             !remote.seededFromWeb &&
             JSON.stringify(local) !== JSON.stringify(DEFAULT_APPEARANCE)
           ) {
@@ -156,7 +161,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         } else {
           setAppearance(local);
           if (
-            Platform.OS === 'web' &&
+            (Platform.OS === 'web' || adopted) &&
             JSON.stringify(local) !== JSON.stringify(DEFAULT_APPEARANCE)
           ) {
             pendingWrites.current += 1;
@@ -175,14 +180,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         console.warn('Could not sync appearance settings:', error);
       }
     })();
-    void getSavedGooglePhoto()
+    if (!guest) void getSavedGooglePhoto()
       .then((dataUrl) => {
         if (!cancelled) setPhotoDataUrl(dataUrl);
       })
       .catch((error) =>
         console.warn('Could not load Google Photos background:', error),
       );
-    void getSavedGooglePhotos()
+    if (!guest) void getSavedGooglePhotos()
       .then((photos) => {
         if (!cancelled) setAmbientPhotos(photos);
       })
@@ -201,7 +206,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       (error) => console.warn('Could not save appearance settings:', error),
     );
     if (
-      serialized === syncedJson.current ||
+      guest || serialized === syncedJson.current ||
       (syncedJson.current === null &&
         serialized === JSON.stringify(DEFAULT_APPEARANCE))
     )
@@ -225,7 +230,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [appearance, ready, uid]);
 
   useEffect(() => {
-    if (!uid || !ready) return;
+    if (!uid || !ready || guest) return;
     const currentGeneration = generation.current;
     const timer = setInterval(() => {
       if (AppState.currentState === 'background' || AppState.currentState === 'inactive') return;

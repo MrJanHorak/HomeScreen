@@ -29,6 +29,7 @@ server/functions/src/
 ├── accountSecurity.ts           # Disconnect data, revoke sessions, delete account
 ├── mealSheetConfig.ts           # Connect or disconnect a meal Sheet
 ├── userAppearance.ts            # Read and save dashboard appearance
+├── guestContent.ts             # Weather and built-in headlines for a TV with no account
 ├── calendarLinks.ts            # Add, rename and remove calendars published by link
 ├── linkedDevices.ts             # Owner TV list/name/revocation and TV self-disconnect
 ├── services/
@@ -134,6 +135,7 @@ Requires `Authorization: Bearer <Firebase_ID_Token>` and updates the verified us
 ### 6. Weather, appearance, meals, and photos
 
 - `GET /getLocationWeather?city=...` returns live weather for a saved city.
+- `GET /guestContent?city=...` and `POST /guestContent` with `{urls}` serve a TV that has no account. They need no sign-in, so feeds are limited to the built-in list, each network address gets 240 requests an hour, and all guest TVs together get 2,000 weather lookups a day beyond the shared cache.
 - `GET /userPreferences` returns only saved cities, active city ID, activity targets, a settings revision, and whether cities are stored. `PUT` accepts `{preferences, expectedUpdatedAtMs}` with one default city and an active ID in the saved list. It replaces legacy coordinates with the chosen default city and invalidates dashboard weather cache. Stale writes return `409`. Updated TVs and the companion share this endpoint.
 - `GET` and `PUT /deviceApps?id=...` let the Google account owner read and save per-TV favorite app visibility and ordered packages with revision checks. Managed TV tokens use `?current=1` and can access only their own device record. Only a TV may report its installed `{packageName, label}` inventory and initial local preferences. Inventory refresh preserves existing companion preferences. Reads return no app icons or Google credentials.
 - `GET /userAppearance` also returns `photoUpdatedAtMs`, the latest gallery/background revision. Updated TVs compare this small value and fetch saved photos only when it changes. `googlePhotosPicker?action=create` returns a session ID; companion polls supply it with `action=poll&sessionId=...`. `POST` with `action=choose` and `{photoId}` sets a saved gallery image as background. Photo downloads commit only if the picker session is still current.

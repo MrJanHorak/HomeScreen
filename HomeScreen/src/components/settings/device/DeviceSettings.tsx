@@ -15,11 +15,12 @@ import RegionSettings from './RegionSettings';
 
 export default function DeviceSettings() {
   const theme = useTheme();
-  const { user, signOut } = useAuth();
+  const { guest, connect, signOut } = useAuth();
   const { isLive, lastUpdated, error, refresh } = useDashboard();
   const { focusProps, focusStyle } = useControlFocus();
   const [deviceName, setDeviceName] = useState('HomeScreen TV');
   useEffect(() => {
+    if (guest) return;
     let cancelled = false;
     void getCurrentDevice()
       .then((device) => {
@@ -29,7 +30,7 @@ export default function DeviceSettings() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [guest]);
 
   return (
     <>
@@ -59,7 +60,7 @@ export default function DeviceSettings() {
         <DeviceInfoRow
           icon='account-circle-outline'
           label='Google Account'
-          value={user ? 'Connected' : 'Not signed in'}
+          value={guest ? 'Not connected' : 'Connected'}
         />
         <DeviceInfoRow
           icon='aspect-ratio'
@@ -97,9 +98,9 @@ export default function DeviceSettings() {
         </Pressable>
         <Pressable
           accessibilityRole='button'
-          accessibilityLabel='Sign out this TV'
+          accessibilityLabel={guest ? 'Connect a phone' : 'Sign out this TV'}
           {...focusProps('sign-out')}
-          onPress={() => void signOut()}
+          onPress={guest ? connect : () => void signOut()}
           style={({ pressed }) => [
             styles.actionBtn,
             {
@@ -111,14 +112,14 @@ export default function DeviceSettings() {
           ]}
         >
           <MaterialCommunityIcons
-            name='logout'
+            name={guest ? 'cellphone-link' : 'logout'}
             size={20}
             color={theme.colors.textPrimary}
           />
           <Text
             style={[styles.actionBtnText, { color: theme.colors.textPrimary }]}
           >
-            Sign out this TV
+            {guest ? 'Connect a phone' : 'Sign out this TV'}
           </Text>
         </Pressable>
       </View>

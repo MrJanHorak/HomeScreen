@@ -218,21 +218,26 @@ export function weatherCacheKey(location?: UserLocation | string): string {
 
 const pending = new Map<string, Promise<WeatherSummary>>();
 
-/** Weather can be shared between users without storing an identifying city in the document ID. */
-export async function fetchLocalWeather(location?: UserLocation | string): Promise<WeatherSummary> {
+/**
+ * Weather can be shared between users without storing an identifying city in the document ID.
+ * mayLookUp is asked only when the shared cache has no fresh answer, just before the paid lookup.
+ */
+export async function fetchLocalWeather(location?: UserLocation | string, mayLookUp?: () => Promise<boolean>): Promise<WeatherSummary> {
   const key = weatherCacheKey(location);
-  const existing = pending.get(key);
+  // A refused lookup must never become the answer for someone who is allowed one.
+  const slot = mayLookUp ? `limited:${key}` : key;
+  const existing = pending.get(slot);
   if (existing) return existing;
-  const request = fetchCachedWeather(key, location);
-  pending.set(key, request);
+  const request = fetchCachedWeather(key, location, mayLookUp);
+  pending.set(slot, request);
   try {
     return await request;
   } finally {
-    pending.delete(key);
+    pending.delete(slot);
   }
 }
 
-async function fetchCachedWeather(key: string, location?: UserLocation | string): Promise<WeatherSummary> {
+async function fetchCachedWeather(key: string, location?: UserLocation | string, mayLookUp?: () => Promise<boolean>): Promise<WeatherSummary> {
   const ref = db.collection("weather_cache").doc(key);
   try {
     const snapshot = await ref.get();
@@ -242,6 +247,7 @@ async function fetchCachedWeather(key: string, location?: UserLocation | string)
   } catch {
     // Weather still works if the shared cache is unavailable.
   }
+  if (mayLookUp && !await mayLookUp()) return {temp: "--", condition: "Unavailable"};
   const weather = await fetchWeatherUncached(location);
   if (weather.condition !== "Unavailable" && weather.condition !== "Unknown") {
     try {

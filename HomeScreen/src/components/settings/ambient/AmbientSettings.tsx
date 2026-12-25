@@ -2,6 +2,7 @@ import Pressable from '../../shared/NarratedPressable';
 import Text from '../../shared/ReadingText';
 import { useState } from 'react';
 import {StyleSheet, View} from 'react-native';
+import { useAuth } from '../../../context/AuthContext';
 import { useAppearance, useTheme } from '../../../theme/ThemeContext';
 import { AMBIENT_INFO_IDS, PLASMA_PRESETS } from '../../../theme/appearance';
 import type { AmbientPreference } from '../../../theme/appearance';
@@ -80,6 +81,7 @@ export default function AmbientSettings({
   onPreview: () => void;
 }) {
   const theme = useTheme();
+  const { guest } = useAuth();
   const { appearance, ready, ambientPhotos, setAmbientPreference } =
     useAppearance();
   const [showColors, setShowColors] = useState(false);
@@ -149,12 +151,12 @@ export default function AmbientSettings({
           disabled={!ready || !ambient.enabled}
           onPress={() => set({ photoSource: 'gallery' })}
         />
-        <Choice
+        {!guest && <Choice
           label={`My photos (${ambientPhotos.length})`}
           selected={ambient.photoSource === 'selected'}
           disabled={!ready || !ambient.enabled || !ambientPhotos.length}
           onPress={() => set({ photoSource: 'selected' })}
-        />
+        />}
         <Choice
           label='Plasma flow'
           selected={ambient.photoSource === 'plasma'}
@@ -275,7 +277,7 @@ export default function AmbientSettings({
         see.
       </Text>
       <View style={styles.row}>
-        {AMBIENT_INFO_IDS.filter((id) => ACTIVITY_ENABLED || id !== 'activity').map((id) => (
+        {AMBIENT_INFO_IDS.filter((id) => guest ? id === 'weather' : ACTIVITY_ENABLED || id !== 'activity').map((id) => (
           <Choice
             key={id}
             label={INFO_LABELS[id]}

@@ -28,6 +28,7 @@ import {pollsHandler, pollFeedHandler, pollParticipantHandler, pollRetention} fr
 import {peopleHandler, peopleActivityHandler} from "./people";
 import {feedsHandler} from "./feeds";
 import {calendarLinksHandler} from "./calendarLinks";
+import {guestContentHandler} from "./guestContent";
 import {beginGoogleHealthHandler, googleHealthOAuthCallbackHandler} from "./googleHealthOAuth";
 import {googleHealthTestHandler} from "./googleHealthTest";
 import {googleHealthComparisonHandler} from "./googleHealthComparison";
@@ -84,6 +85,7 @@ export const peopleActivity = peopleActivityHandler;
 export const beginGoogleActivity = beginGoogleActivityHandler;
 export const feeds = feedsHandler;
 export const calendarLinks = calendarLinksHandler;
+export const guestContent = guestContentHandler;
 export const beginGoogleHealth = beginGoogleHealthHandler;
 export const googleHealthOAuthCallback = googleHealthOAuthCallbackHandler;
 export const googleHealthTest = googleHealthTestHandler;

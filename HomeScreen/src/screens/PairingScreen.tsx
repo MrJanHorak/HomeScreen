@@ -7,9 +7,9 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
 
 export default function PairingScreen() {
-  const { pairing, pairingError, startPairing } = useAuth();
+  const { pairing, pairingError, startPairing, cancelConnect } = useAuth();
   const theme = useTheme();
-  const [retryFocused, setRetryFocused] = useState(false);
+  const [focused, setFocused] = useState<'retry' | 'skip' | null>(null);
   const { height } = useWindowDimensions();
   const compact = height < 700;
   const qrSize = Math.min(compact ? 150 : 200, Math.floor(height * 0.27));
@@ -17,6 +17,15 @@ export default function PairingScreen() {
   if (pairingLink && pairing)
     pairingLink.searchParams.set('code', pairing.code);
   const shortAddress = pairing ? new URL(pairing.verificationUrl).host : '';
+
+  const action = (id: 'retry' | 'skip', label: string, onPress: () => void, spoken = label) => (
+    <Pressable accessibilityRole='button' accessibilityLabel={spoken} hasTVPreferredFocus={id === (pairingError ? 'retry' : 'skip')}
+      onPress={onPress} onFocus={() => setFocused(id)} onBlur={() => setFocused(null)}
+      style={[styles.button, compact && styles.compactButton, {borderColor: focused === id ? theme.colors.focusRing : theme.colors.glassBorder, backgroundColor: theme.colors.glassSurface},
+        focused === id && styles.focused]}>
+      <Text style={[styles.buttonLabel, compact && styles.compactButtonLabel, {color: theme.colors.textPrimary}]}>{label}</Text>
+    </Pressable>
+  );
 
   return (
     <View style={styles.container}>
@@ -80,17 +89,14 @@ export default function PairingScreen() {
       >
         Confirm the code on your phone, then approve Google access.
       </Text>}
-      {pairingError && (
-        <View style={styles.retryArea}>
-          <Text style={[styles.error, { color: theme.colors.textSecondary }]}>Trying again automatically.</Text>
-          <Pressable accessibilityRole='button' accessibilityLabel='Retry pairing' hasTVPreferredFocus
-            onPress={() => {void startPairing();}} onFocus={() => setRetryFocused(true)} onBlur={() => setRetryFocused(false)}
-            style={[styles.retryButton, {borderColor: theme.colors.focusRing, backgroundColor: theme.colors.glassSurface},
-              retryFocused && styles.retryFocused]}>
-            <Text style={[styles.retryLabel, {color: theme.colors.textPrimary}]}>Retry now</Text>
-          </Pressable>
-        </View>
-      )}
+      {pairingError && <Text style={[styles.error, { color: theme.colors.textSecondary }]}>Trying again automatically.</Text>}
+      <View style={styles.actions}>
+        {pairingError && action('retry', 'Retry now', () => {void startPairing();}, 'Retry pairing')}
+        {action('skip', 'Use this TV without an account', cancelConnect)}
+      </View>
+      <Text style={[styles.skipHint, { color: theme.colors.textSecondary }]}>
+        Weather, news and your apps work without one. You can connect later in Settings.
+      </Text>
     </View>
   );
 }
@@ -128,10 +134,13 @@ const styles = StyleSheet.create({
   },
   instructions: { fontSize: 16, textAlign: 'center', marginTop: 16 },
   error: { fontSize: 16, textAlign: 'center', marginTop: 10 },
-  retryArea: {alignItems: 'center'},
-  retryButton: {marginTop: 18, paddingHorizontal: 28, paddingVertical: 14, borderWidth: 2, borderRadius: 12},
-  retryFocused: {transform: [{scale: 1.06}]},
-  retryLabel: {fontSize: 20, fontWeight: '700'},
+  actions: {flexDirection: 'row', gap: 16, marginTop: 18},
+  button: {paddingHorizontal: 28, paddingVertical: 14, borderWidth: 2, borderRadius: 12},
+  focused: {transform: [{scale: 1.06}]},
+  buttonLabel: {fontSize: 20, fontWeight: '700'},
+  skipHint: {fontSize: 14, textAlign: 'center', marginTop: 10},
+  compactButton: {paddingHorizontal: 20, paddingVertical: 8},
+  compactButtonLabel: {fontSize: 15},
   compactTitle: { fontSize: 28 },
   compactDescription: { fontSize: 17, marginTop: 6, marginBottom: 10 },
   compactQrBox: { padding: 7, borderRadius: 12 },

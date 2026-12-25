@@ -2,6 +2,7 @@ import {createContext, useContext, useEffect, useState} from 'react';
 import type {ReactNode} from 'react';
 import {AppState} from 'react-native';
 import {fetchPollFeed} from '../services/api';
+import {useAuth} from './AuthContext';
 import {useAppearance} from '../theme/ThemeContext';
 import type {PollView} from '../../../server/functions/src/utils/polls';
 
@@ -11,6 +12,7 @@ const PollVisibilityContext = createContext<(visible: boolean) => void>(() => un
 export const usePolls = () => useContext(PollsContext);
 export const usePollVisibility = () => useContext(PollVisibilityContext);
 export function PollsProvider({children}: {children: ReactNode}) {
+  const {guest} = useAuth();
   const {appearance} = useAppearance();
   const [visible, setVisible] = useState(true);
   const [store, setStore] = useState<PollStore>({rounds: {}, stale: false, loading: true, offsetMs: 0, updatedAtMs: 0});
@@ -18,7 +20,7 @@ export function PollsProvider({children}: {children: ReactNode}) {
   useEffect(() => {
     let active = true; let pending = false; let failures = 0; let timer: ReturnType<typeof setTimeout> | undefined;
     let controller: AbortController | undefined;
-    if (!visible) return;
+    if (!visible || guest) return;
     async function refresh() {
       if (!active || pending || AppState.currentState === 'background') return;
       pending = true; controller = new AbortController(); const started = Date.now();
@@ -42,6 +44,6 @@ export function PollsProvider({children}: {children: ReactNode}) {
     void refresh();
     const sub = AppState.addEventListener('change', (state) => {clearTimeout(timer); if (state === 'active') void refresh();});
     return () => {active = false; clearTimeout(timer); controller?.abort(); sub.remove();};
-  }, [roundIds, visible]);
+  }, [roundIds, visible, guest]);
   return <PollVisibilityContext.Provider value={setVisible}><PollsContext.Provider value={store}>{children}</PollsContext.Provider></PollVisibilityContext.Provider>;
 }
