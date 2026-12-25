@@ -49,7 +49,8 @@ const signOutButton = requiredElement<HTMLButtonElement>(app, '#signout-button')
 const showStatus = statusWriter(requiredElement(app, '#status'));
 
 if (!config.apiKey || !config.authDomain || !config.projectId || !config.appId || !apiUrl) {
-  showStatus('Site configuration is incomplete. Check pairing-web/.env.local and rebuild.', 'error');
+  console.error('Site configuration is incomplete. Check pairing-web/.env.local and rebuild.');
+  showStatus('This site is not available right now. Please try again later.', 'error');
   signInButton.disabled = true;
 } else {
   const auth = getAuth(initializeApp(config));

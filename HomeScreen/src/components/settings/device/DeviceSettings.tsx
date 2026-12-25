@@ -62,11 +62,6 @@ export default function DeviceSettings() {
           label='Google Account'
           value={guest ? 'Not connected' : 'Connected'}
         />
-        <DeviceInfoRow
-          icon='aspect-ratio'
-          label='Display Canvas'
-          value='1080p (16:9 10ft UI)'
-        />
       </SettingsPanel>
 
       {/* Quick Actions */}
