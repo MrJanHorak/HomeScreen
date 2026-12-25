@@ -8,10 +8,11 @@ import {createGridEditor} from './grid/gridEditor';
 import {createCardStyleEditor} from './cards/cardStyleEditor';
 import {createPhotoGallery} from './photos/photoGallery';
 import {createAmbientEditor} from './ambient/ambientEditor';
+import {createThemePicker} from './themePicker';
 import {createReadingEditor} from './readingEditor';
 import {normalizeAmbient} from './ambient/ambientPreferences';
 import {CARD_CORNERS, normalizeLook} from '../../../../functions/src/utils/look';
-import type {CardLook} from '../../../../functions/src/utils/look';
+import type {CardLook, Look} from '../../../../functions/src/utils/look';
 import {copyCards, normalizeAppearance, appearanceDifferences, LAYOUT_PRESETS, PALETTE_COLORS} from './appearanceModel';
 import type {Appearance, Card, CardId} from './appearanceModel';
 import {APPEARANCE_EDITOR_TEMPLATE} from './appearanceTemplate';
@@ -56,6 +57,10 @@ export function createAppearanceEditor(
   const accent = getElement<HTMLInputElement>('#accent-color');
   const cardLook = getElement<HTMLSelectElement>('#card-look');
   const cardCorners = getElement<HTMLSelectElement>('#card-corners');
+  const blendOn = getElement<HTMLInputElement>('#blend-on');
+  const blendColor = getElement<HTMLInputElement>('#blend-color');
+  const surfaceOn = getElement<HTMLInputElement>('#surface-on');
+  const surfaceColor = getElement<HTMLInputElement>('#surface-color');
   const background = getElement<HTMLSelectElement>('#background-select');
   const backgroundColor = getElement<HTMLInputElement>('#background-color');
   const backgroundZoom = getElement<HTMLInputElement>('#background-zoom');
@@ -63,6 +68,10 @@ export function createAppearanceEditor(
   const readingEditor = createReadingEditor(getElement('#reading-editor'), (reading, font) => {
     appearance.reading = reading;
     appearance.look = {...normalizeLook(appearance.look), font};
+    render();
+  });
+  const themePicker = createThemePicker(getElement('#theme-picker'), (change) => {
+    appearance = change(appearance);
     render();
   });
   const libraryView = createAppearanceLibraryView(root, {
@@ -216,6 +225,7 @@ export function createAppearanceEditor(
     ambientEditor.render(normalizeAmbient(appearance.ambient), busy);
     content.hidden = !loaded;
     if (!loaded) return;
+    themePicker.render(appearance, busy);
     layout.value = appearance.layout;
     mode.value = appearance.grid ? 'grid' : 'rows';
     mode.disabled = busy;
@@ -227,6 +237,14 @@ export function createAppearanceEditor(
     palette.value = appearance.palette;
     accent.value = appearance.customAccent;
     const look = normalizeLook(appearance.look);
+    blendOn.checked = look.blend !== null;
+    blendOn.disabled = busy || appearance.background !== 'solid';
+    blendColor.value = look.blend || appearance.backgroundColor;
+    blendColor.disabled = blendOn.disabled || !blendOn.checked;
+    surfaceOn.checked = look.surface !== null;
+    surfaceOn.disabled = busy || appearance.palette !== 'custom';
+    surfaceColor.value = look.surface || '#1E293B';
+    surfaceColor.disabled = surfaceOn.disabled || !surfaceOn.checked;
     cardLook.value = look.card;
     cardCorners.value = Object.entries(CARD_CORNERS).find(([, item]) => item.radius === look.radius)?.[0] || 'other';
     background.value = appearance.background;
@@ -430,15 +448,23 @@ export function createAppearanceEditor(
   });
   palette.addEventListener('change', () => {
     appearance.palette = palette.value as Appearance['palette'];
-    render();
+    // A theme's card color belongs to that theme, not to the next color scheme.
+    if (appearance.palette !== 'custom') changeLook({surface: null});
+    else render();
   });
-  cardLook.addEventListener('change', () => {
-    appearance.look = {...normalizeLook(appearance.look), card: cardLook.value as CardLook};
+  function changeLook(changes: Partial<Look>) {
+    appearance.look = {...normalizeLook(appearance.look), ...changes};
     render();
+  }
+  blendOn.addEventListener('change', () => changeLook({blend: blendOn.checked ? blendColor.value : null}));
+  blendColor.addEventListener('input', () => changeLook({blend: blendColor.value}));
+  surfaceOn.addEventListener('change', () => changeLook({surface: surfaceOn.checked ? surfaceColor.value : null}));
+  surfaceColor.addEventListener('input', () => changeLook({surface: surfaceColor.value}));
+  cardLook.addEventListener('change', () => {
+    changeLook({card: cardLook.value as CardLook});
   });
   cardCorners.addEventListener('change', () => {
-    appearance.look = {...normalizeLook(appearance.look), radius: CARD_CORNERS[cardCorners.value as keyof typeof CARD_CORNERS].radius};
-    render();
+    changeLook({radius: CARD_CORNERS[cardCorners.value as keyof typeof CARD_CORNERS].radius});
   });
   accent.addEventListener('input', () => {
     appearance.customAccent = accent.value;

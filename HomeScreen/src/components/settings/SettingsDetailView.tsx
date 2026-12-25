@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import {View, StyleSheet, ScrollView, Platform, useWindowDimensions} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
+import ThemeSettings from './appearance/ThemeSettings';
 import ReadingSettings from './appearance/ReadingSettings';
 import AccessibilitySettings from './accessibility/AccessibilitySettings';
 import AppearanceSettings, {
@@ -21,6 +22,7 @@ import { useControlFocus } from '../../hooks/useControlFocus';
 
 type SettingsSection =
   | AppearanceSection
+  | 'themes'
   | 'reading'
   | 'accessibility'
   | 'weather'
@@ -41,6 +43,7 @@ const SECTIONS: {
   { id: 'polls', label: 'Polls', icon: 'poll' },
   { id: 'reading', label: 'Fonts & reading', icon: 'format-font' },
   { id: 'accessibility', label: 'Accessibility', icon: 'human' },
+  { id: 'themes', label: 'Themes', icon: 'brush-variant' },
   { id: 'colors', label: 'Colors', icon: 'palette-outline' },
   { id: 'background', label: 'Background', icon: 'image-outline' },
   { id: 'ambient', label: 'Ambient', icon: 'weather-night' },
@@ -60,7 +63,7 @@ export default function SettingsDetailView({
   const theme = useTheme();
   const {height} = useWindowDimensions();
   const compact = height < 700;
-  const [section, setSection] = useState<SettingsSection>('colors');
+  const [section, setSection] = useState<SettingsSection>('themes');
   const scrollRef = useRef<ScrollView>(null);
   const menuRef = useRef<ScrollView>(null);
   const menuItems = useRef<Record<string, {y: number; height: number}>>({});
@@ -88,7 +91,7 @@ export default function SettingsDetailView({
               key={item.id}
               accessibilityRole='tab'
               accessibilityLabel={`${item.label} settings`}
-              hasTVPreferredFocus={item.id === 'colors'}
+              hasTVPreferredFocus={item.id === 'themes'}
               accessibilityState={{ selected: active }}
               onPress={() => changeSection(item.id)}
               onLayout={({nativeEvent: {layout}}) => {menuItems.current[item.id] = layout;}}
@@ -144,6 +147,7 @@ export default function SettingsDetailView({
         {(section === 'colors' ||
           section === 'background' ||
           section === 'layout') && <AppearanceSettings section={section} />}
+        {section === 'themes' && <ThemeSettings />}
         {section === 'reading' && <ReadingSettings />}
         {section === 'accessibility' && <AccessibilitySettings />}
         {section === 'ambient' && (

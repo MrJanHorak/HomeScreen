@@ -1,6 +1,6 @@
 import {DEFAULT_READING, readingColors, readingInk} from '../../../server/functions/src/utils/reading';
 import type {ReadingPreference} from '../../../server/functions/src/utils/reading';
-import {cardLookColors, DEFAULT_LOOK, mixColors, withAlpha} from '../../../server/functions/src/utils/look';
+import {cardLookColors, DEFAULT_LOOK, mixColors, surfaceColors, withAlpha} from '../../../server/functions/src/utils/look';
 import type {Look} from '../../../server/functions/src/utils/look';
 
 export const colors = {
@@ -77,6 +77,8 @@ export const tvAnimation = {
 export const TVTheme = {
   reading: DEFAULT_READING,
   look: DEFAULT_LOOK,
+  /** Second color of a blended solid background. */
+  backgroundBlend: null as string | null,
   fontsReady: false,
   fontError: false,
   colors,
@@ -224,6 +226,10 @@ export function themeForPalette(
     result.focusRing = accent;
     result.accent = accent;
     result.focusGlow = `rgba(${red}, ${green}, ${blue}, 0.45)`;
+    if (look.surface) {
+      result.background = displayBackgroundColor(backgroundColor);
+      Object.assign(result, surfaceColors(look.surface, result.background));
+    }
   }
   if (backgroundMode === 'solid') {
     result.background = displayBackgroundColor(backgroundColor);
@@ -247,5 +253,6 @@ export function themeForPalette(
   result.textPrimary = ink;
   result.textFocused = ink;
   if (reading.textColor) result.textSecondary = ink;
-  return { ...TVTheme, reading, look, colors: result };
+  const backgroundBlend = backgroundMode === 'solid' && look.blend && !scheme ? displayBackgroundColor(look.blend) : null;
+  return { ...TVTheme, reading, look, backgroundBlend, colors: result };
 }

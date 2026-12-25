@@ -77,6 +77,19 @@ RGBA generation, and estimated-composite text contrast share
 surface, leaving text/artwork unaffected. The TV scopes foreground theme colors
 to the card; actual contrast at low opacity depends on the background photograph.
 
+Optional `appearance.look` holds decorative choices: `font`, `card` (glass, solid,
+outline, gradient or none), `radius` (0 to 32), `surface` (card color, used with the
+custom palette) and `blend` (second color of a solid background). `null` means the
+standard value. [`look.ts`](../functions/src/utils/look.ts) validates it and computes
+the shell colors for the TV and both previews. An older TV ignores `look`, and the API
+keeps the saved one when a client leaves it out. OpenDyslexic and reading colors
+always take priority over it, and a card with its own style keeps that style.
+
+Themes live in [`themes.ts`](../functions/src/utils/themes.ts). A theme is only a set of
+values for the palette, accent, background and `look`, so nothing records which one was
+chosen. To add one, add an entry there; `themes.test.js` checks that its text stays
+readable. New decorative fields go in `Look`, `DEFAULT_LOOK` and `FIELDS`.
+
 Optional `appearance.backgroundZoom` is a finite number in `[1,1.5]`, shared through
 [`photoFraming.ts`](../functions/src/utils/photoFraming.ts). Both clients normalize
 missing/invalid values to `1.05`; the API rejects invalid supplied values. Legacy

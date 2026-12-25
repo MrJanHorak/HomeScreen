@@ -226,8 +226,32 @@ test('card looks, corners and fonts preview, undo and publish without touching t
   await page.waitForFunction(() => document.querySelector('#draft-status').textContent.startsWith('Draft saved to your account')); await waitIdle();
   await page.getByRole('button', {name: /Save to TV/}).click();
   await page.waitForFunction(() => document.querySelector('#draft-status').textContent === 'No unpublished draft.');
-  assert.deepEqual(state.appearance.look, {font: 'fredoka', card: 'outline', radius: 4});
+  assert.deepEqual(state.appearance.look, {font: 'fredoka', card: 'outline', radius: 4, surface: null, blend: null});
   assert.deepEqual(state.appearance.widgetLayout, widgetAppearance().widgetLayout);
+});
+for (const width of [390, 1440]) test(`a theme edits only the draft look, can be undone, and publishes at ${width}px`, async (t) => {
+  const appearance = widgetAppearance();
+  appearance.widgetLayout.widgets[0].style = {backgroundColor: '#112233', opacity: 1};
+  const {page, state, waitIdle} = await setup(t, {appearance}, {viewport: {width, height: 1000}});
+  const theme = (id) => page.locator(`[data-theme="${id}"]`);
+  assert.equal(await page.locator('.theme-card').count(), 6);
+  await theme('garden').click();
+  assert.equal(await theme('garden').getAttribute('aria-pressed'), 'true');
+  assert.match(await page.locator('.widget-canvas').evaluate((el) => getComputedStyle(el).backgroundImage), /linear-gradient/);
+  await page.locator('#appearance-undo').click();
+  assert.equal(await page.locator('.theme-card[aria-pressed=true]').count(), 0);
+  await theme('playroom').click();
+  assert.match(await page.locator('#theme-styled p').textContent(), /1 card has its own style/);
+  await page.locator('#theme-follow').click();
+  assert.equal(await page.locator('#theme-styled').isHidden(), true);
+  assert.equal(state.publishes, 0);
+  if (process.env.STUDIO_SCREENSHOT_DIR) await page.screenshot({path: `${process.env.STUDIO_SCREENSHOT_DIR}/themes-companion-${width}.png`, fullPage: false});
+  await page.waitForFunction(() => document.querySelector('#draft-status').textContent.startsWith('Draft saved to your account')); await waitIdle();
+  await page.getByRole('button', {name: /Save to TV/}).click();
+  await page.waitForFunction(() => document.querySelector('#draft-status').textContent === 'No unpublished draft.');
+  assert.equal(state.appearance.look.font, 'fredoka'); assert.equal(state.appearance.customAccent, '#FFD84D');
+  assert.deepEqual(state.appearance.widgetLayout.widgets.map((w) => w.id), appearance.widgetLayout.widgets.map((w) => w.id));
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
 });
 test('touch poll dragging, cancellation, collision rejection and keyboard resizing keep valid drafts', async (t) => {
   const {page, state, waitIdle} = await setup(t, {appearance: widgetAppearance()}, {hasTouch: true});

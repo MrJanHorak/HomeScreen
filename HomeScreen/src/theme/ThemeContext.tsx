@@ -11,6 +11,8 @@ import {normalizeReading} from '../../../server/functions/src/utils/reading';
 import type {ReadingPreference} from '../../../server/functions/src/utils/reading';
 import {displayFont, normalizeLook} from '../../../server/functions/src/utils/look';
 import type {Look} from '../../../server/functions/src/utils/look';
+import {applyTheme, clearCardStyles} from '../../../server/functions/src/utils/themes';
+import type {ThemeId} from '../../../server/functions/src/utils/themes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {markStartup} from '../services/startupTiming';
 import { AppState, Platform } from 'react-native';
@@ -49,6 +51,8 @@ interface AppearanceContextValue {
   selectPalette: (palette: PaletteChoice) => void;
   setReadingPreference: (reading: ReadingPreference) => void;
   setLook: (changes: Partial<Look>) => void;
+  selectTheme: (theme: ThemeId) => void;
+  followThemeOnAllCards: () => void;
   setCustomAccent: (accent: string) => void;
   setBackground: (background: DashboardAppearance['background']) => void;
   setBackgroundColor: (color: string) => void;
@@ -271,8 +275,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         }),
       setReadingPreference: (reading) => setAppearance((current) => ({...current, reading: normalizeReading(reading)})),
       setLook: (changes) => setAppearance((current) => ({...current, look: normalizeLook({...current.look, ...changes})})),
+      selectTheme: (id) => setAppearance((current) => applyTheme(current, id)),
+      followThemeOnAllCards: () => setAppearance(clearCardStyles),
       selectPalette: (palette) =>
-        setAppearance((current) => ({ ...current, palette })),
+        // A theme's card color belongs to that theme, not to the next palette.
+        setAppearance((current) => ({ ...current, palette, look: normalizeLook({...current.look, surface: palette === 'custom' ? current.look?.surface : null}) })),
       setCustomAccent: (customAccent) =>
         setAppearance((current) => ({
           ...current,
@@ -286,6 +293,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           ...current,
           backgroundColor,
           background: 'solid',
+          look: normalizeLook({...current.look, blend: null}),
         })),
       setGooglePhotos: (photos, useAsBackground) => {
         photoSelectionVersion.current++;

@@ -54,6 +54,7 @@ for (const platform of ['web', 'android']) test(`background synchronization pres
       Platform: {OS: platform, select: (value) => value[platform]}};
     const imports = {...loaded, react: {exports: React}, 'react/jsx-runtime': {exports: load('react/jsx-runtime')},
       'react-native': {exports: native},
+      '../shared/GradientFill': {exports: () => null},
       '../../theme/tvTheme': {exports: {TVTheme: theme}},
       '../../theme/ThemeContext': {exports: {useTheme: () => theme}},
       '../../hooks/useCompactTVLayout': {exports: () => true},

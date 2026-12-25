@@ -80,6 +80,7 @@ export default function LayoutPreview({
       ]}
       accessible={false}
     >
+      {theme.backgroundBlend && <GradientFill from={theme.colors.background} to={theme.backgroundBlend} />}
       {image && (
         <Image source={image} resizeMode='cover' style={styles.previewImage} />
       )}

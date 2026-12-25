@@ -6,7 +6,7 @@ import type {Widget, WidgetGrid, WidgetLayout} from '../../../../../functions/sr
 import type {Appearance} from '../appearanceModel';
 import './WidgetCanvas.css';
 import {displayFont, normalizeLook} from '../../../../../functions/src/utils/look';
-import {previewLook} from '../preview/lookPreview';
+import {previewBackground, previewLook} from '../preview/lookPreview';
 import {normalizeReading, readingColors, readingInk} from '../../../../../functions/src/utils/reading';
 
 type Item = WidgetGrid['items'][number];
@@ -106,7 +106,7 @@ export function WidgetCanvas({appearance, layout, busy, selected, select, label,
     }
   }
   const blocked = proposal?.moved && layout.grid && !validWidgetGrid(nextGrid(proposal.item, proposal.target), layout.widgets);
-  return <div ref={canvas} className="widget-canvas" aria-label="Widget layout preview" aria-describedby="widget-layout-help">
+  return <div ref={canvas} className="widget-canvas" style={{background: previewBackground(appearance)}} aria-label="Widget layout preview" aria-describedby="widget-layout-help">
     {grid.items.map((original) => {
       const widget = layout.widgets.find((w) => w.id === original.id)!;
       const item = layout.grid && proposal?.moved && proposal.item.id === original.id ? proposal.item : original;

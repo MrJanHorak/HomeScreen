@@ -48,7 +48,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'column',
     gap: 6,
   },
-  preview: { width: '100%', height: 90, borderRadius: 8, padding: 6, gap: 4 },
+  preview: { width: '100%', height: 90, borderRadius: 8, padding: 6, gap: 4, overflow: 'hidden' },
   previewImage: { ...StyleSheet.absoluteFill, borderRadius: 8 },
   largePreview: { height: 188, padding: 9, gap: 7 },
   previewRow: { flexDirection: 'row', gap: 4 },

@@ -17,6 +17,7 @@ export const APPEARANCE_EDITOR_TEMPLATE = `
           <div id="tv-preview" class="tv-preview" aria-label="Approximate dashboard layout preview"></div>
         </div>
         <div class="studio-controls">
+          <details class="studio-section" open><summary>Themes</summary><div class="studio-section-body" id="theme-picker"></div></details>
           <details class="studio-section" open><summary>Layout & cards</summary><div class="studio-section-body">
             <div id="legacy-layout-controls">
             <label class="field-label" for="layout-select">STARTING LAYOUT</label>
@@ -39,7 +40,7 @@ export const APPEARANCE_EDITOR_TEMPLATE = `
             </div>
             <div class="editor-columns">
               <div><label class="field-label" for="card-look">CARD LOOK</label><select id="card-look">${Object.entries(CARD_LOOKS).map(([id, {label, description}]) => `<option value="${id}">${label} · ${description}</option>`).join('')}</select></div>
-              <div><label class="field-label" for="card-corners">CARD CORNERS</label><select id="card-corners">${Object.entries(CARD_CORNERS).map(([id, {label}]) => `<option value="${id}">${label}</option>`).join('')}<option value="other" hidden>Other</option></select></div>
+              <div><label class="field-label" for="card-corners">CARD CORNERS</label><select id="card-corners">${Object.entries(CARD_CORNERS).map(([id, {label}]) => `<option value="${id}">${label}</option>`).join('')}<option value="other" hidden>From theme</option></select></div>
             </div>
             <p class="field-hint">These apply to every card that follows the dashboard theme. A card with its own color keeps it.</p>
             <div class="editor-columns">
@@ -47,6 +48,11 @@ export const APPEARANCE_EDITOR_TEMPLATE = `
                 <select id="background-select"><option value="photo">Built-in photo</option><option value="solid">Solid color</option><option value="google-photo">Selected Google photo</option></select></div>
               <div><label class="field-label" for="background-color">SOLID COLOR</label><input id="background-color" type="color" aria-label="Solid background color" /></div>
             </div>
+            <div class="editor-columns">
+              <div><label class="field-hint"><input id="blend-on" type="checkbox" /> Fade to a second color</label><input id="blend-color" type="color" aria-label="Second background color" /></div>
+              <div><label class="field-hint"><input id="surface-on" type="checkbox" /> Tint the cards</label><input id="surface-color" type="color" aria-label="Card color" /></div>
+            </div>
+            <p class="field-hint">The fade needs a solid color background, and the card tint uses the Custom accent scheme. Very bright colors are darkened on the TV so text stays readable.</p>
             <label class="field-label" for="background-zoom">PHOTO ZOOM <output id="background-zoom-value"></output></label>
             <input id="background-zoom" type="range" min="100" max="150" step="1" aria-label="Background photo zoom" />
             <p class="field-hint">Zoom in to crop a saved photo. 100% keeps the full screen fit.</p>

@@ -49,6 +49,13 @@ photo pan/zoom, and plasma movement. Photos and information still rotate; the
 ambient information block changes corner every 90 seconds to avoid keeping it in
 one position. Ambient animation loops and timers stop when backgrounded.
 
+## Themes, fonts and card looks
+
+Settings → **Themes** sets the colors, font, card look and background in one step
+without touching the layout. **Colors** changes the card look and corners on their own,
+and **Fonts & reading** has the fonts. The TV loads only the font in use. See the
+[appearance contract](../server/pairing-web/DASHBOARD_LAYOUT.md) before adding a theme.
+
 ## Time, units and leaving the app
 
 Settings → Device → **Time and units** offers Automatic, 12-hour or 24-hour, and
