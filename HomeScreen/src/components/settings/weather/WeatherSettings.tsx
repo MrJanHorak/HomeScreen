@@ -10,6 +10,7 @@ import { useDashboard } from '../../../context/DashboardContext';
 import { useControlFocus } from '../../../hooks/useControlFocus';
 import { PRESET_CITIES } from '../../../services/weatherLocationService';
 import SettingsPanel from '../shared/SettingsPanel';
+import WeatherCredit from '../../shared/WeatherCredit';
 
 export default function WeatherSettings() {
   const theme = useTheme();
@@ -392,6 +393,7 @@ export default function WeatherSettings() {
             );
           })}
         </View>
+        <WeatherCredit />
       </SettingsPanel>
     </>
   );

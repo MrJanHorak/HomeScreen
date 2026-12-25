@@ -99,6 +99,12 @@ test('connecting an account keeps the look, city and headlines and adds the cale
   await page.getByRole('button', {name: 'Schedule. Open details'}).click();
   await page.getByText('Add your calendar from your phone').waitFor(); await page.getByText('https://example.com/calendars', {exact: true}).waitFor(); await shot('add-calendar');
 });
+for (const [width, height] of [[1920, 1080], [960, 540]]) test(`the forecast credits OpenWeather on screen at ${width}px`, async (t) => {
+  const {page, shot} = await open(t, {width, height});
+  await page.getByRole('button', {name: 'Weather. Open details'}).click();
+  const credit = page.getByRole('dialog').getByText('Weather data provided by OpenWeather'); await credit.waitFor(); await page.waitForTimeout(500); await shot('forecast');
+  const box = await credit.boundingBox(); assert.ok(box.y + box.height <= height, 'The credit is visible without scrolling');
+});
 test('a finished task can be undone for a few seconds and is sent once after that', async (t) => {
   const {page, calls, state, shot} = await open(t, {width: 960, height: 540});
   state.tasks = ['Water the garden', 'Call Grandma'].map((title, i) => ({id: String(i), tasklistId: 'home', title, due: i ? null : 'Dec 26'}));
