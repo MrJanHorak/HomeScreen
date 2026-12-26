@@ -273,7 +273,7 @@ Weather data is provided by [OpenWeather](https://openweathermap.org/), with an 
 
 | File | Used for | Source |
 | --- | --- | --- |
-| `jonatan-pie-h8nxGssjQXs-unsplash.jpg` | Default background and ambient photo | [Jonatan Pie](https://unsplash.com/@r3dmax) on [Unsplash](https://unsplash.com/photos/silhouette-of-off-road-car-h8nxGssjQXs), [Unsplash License](https://unsplash.com/license); cropped and resized to 4K |
+| `jonatan-pie-h8nxGssjQXs-unsplash.jpg` | Default background and ambient photo | [Jonatan Pie](https://unsplash.com/@r3dmax) on [Unsplash](https://unsplash.com/photos/silhouette-of-off-road-car-h8nxGssjQXs), [Unsplash License](https://unsplash.com/license); cropped and resized to 1920 × 1080, the size Android TV draws apps at |
 | `heic1520a.jpg` | Ambient photo | [Veil Nebula](https://esahubble.org/images/heic1520a/): NASA, ESA, Hubble Heritage Team, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `heic1518a.jpg` | Ambient photo | [Twin Jet Nebula](https://esahubble.org/images/heic1518a/): ESA/Hubble & NASA, Acknowledgement: Judy Schmidt, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
