@@ -103,13 +103,13 @@ export default function TVCard({
     ...Platform.select({
       android: {
         // Elevation shadows bleed through translucent surfaces on Android TV.
-        // Outset box shadows exclude the card interior; zIndex preserves focus stacking.
+        // zIndex preserves focus stacking.
         elevation: 0,
         zIndex: isFocused ? 1 : 0,
+        // TV graphics chips are slow at blurring, and every card used to blur a large area.
+        // A sharp ring marks the selected card without any blur.
         ...(Number(Platform.Version) >= 28 && {
-          boxShadow: isFocused
-            ? `0 0 30px ${theme.colors.focusGlow}, 0 20px 40px rgba(0, 0, 0, 0.5)`
-            : look?.flat ? 'none' : '0 12px 32px rgba(0, 0, 0, 0.35)',
+          boxShadow: isFocused ? `0 0 0 4px ${theme.colors.focusGlow}` : 'none',
         }),
       },
       web: {
